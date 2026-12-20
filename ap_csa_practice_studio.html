@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP CSA Practice Studio — Bluebook Simulator</title>
+<style>
+  :root {
+    --header-bg: #111827;
+    --header-alt: #1e293b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --success: #15803d;
+    --success-bg: #f0fdf4;
+    --success-border: #86efac;
+    --warning: #b45309;
+    --warning-bg: #fffbeb;
+    --warning-border: #fcd34d;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: #fca5a5;
+    --code-bg: #0f172a;
+    --shadow: 0 2px 10px rgba(15,23,42,0.05);
+    --shadow-lg: 0 18px 42px rgba(15,23,42,0.22);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --zoom: 1;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); line-height: 1.5; min-height: 100vh;
+  }
+  button, input, textarea, select { font-family: inherit; }
+
+  /* Persistent Bluebook Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    background: var(--header-bg); color: #f8fafc;
+    min-height: 60px; padding: 6px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid #334155;
+  }
+  .topbar-left, .topbar-center, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .course-badge {
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 0.72rem;
+    padding: 3px 8px; border-radius: 6px; letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .brand-title { font-weight: 700; font-size: 0.96rem; white-space: nowrap; }
+  .nav-btn {
+    background: transparent; color: #e2e8f0; border: 1px solid #334155;
+    padding: 6px 10px; border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s;
+  }
+  .nav-btn:hover { background: var(--header-alt); border-color: #64748b; }
+  .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nav-btn.ref-btn { background: var(--header-alt); border-color: #60a5fa; color: #bfdbfe; }
+  .nav-btn.ref-btn:hover { background: #1e3a8a; color: #fff; }
+  .nav-btn.sm { padding: 4px 8px; font-size: 0.75rem; }
+
+  .timer-box {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--header-alt); border: 1px solid #475569;
+    padding: 4px 8px; border-radius: 8px;
+    font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.86rem;
+  }
+  .timer-box.low { background: #7f1d1d; border-color: #ef4444; }
+
+  .zoom-scope { font-size: calc(1rem * var(--zoom)); }
+  .app-shell { max-width: 1380px; margin: 0 auto; padding: 24px 20px 92px; }
+  .app-shell.split-shell { max-width: 100%; padding: 0 0 74px; }
+
+  /* Generic Cards & Buttons */
+  .section-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;
+  }
+  .section-header h2 { margin: 0; font-size: 1.35rem; color: var(--header-bg); letter-spacing: -0.01em; }
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;
+  }
+  .item-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+  }
+  .item-card h3 { margin: 0; font-size: 1.04rem; color: var(--header-bg); }
+  .item-card p { margin: 0; font-size: 0.86rem; color: var(--text-muted); flex: 1; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 700; }
+  .tag {
+    background: var(--surface-alt); color: var(--text-muted); padding: 2px 8px;
+    border-radius: 6px; border: 1px solid var(--border);
+  }
+  .tag.done { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .tag.qtype { background: var(--accent-soft); color: var(--accent); border-color: #bfdbfe; }
+  .tag.warn { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--accent); color: #fff; border: 1px solid var(--accent);
+    padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.secondary { background: var(--surface); color: var(--header-bg); border: 1px solid var(--border-strong); }
+  .btn.secondary:hover { background: var(--surface-alt); }
+  .btn.success { background: var(--success); border-color: var(--success); }
+  .btn.danger { background: var(--danger); border-color: var(--danger); }
+  .btn.sm { padding: 6px 11px; font-size: 0.8rem; }
+
+  /* Split-Screen Workspace */
+  .split-layout {
+    display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    min-height: calc(100vh - 134px);
+  }
+  .pane-left {
+    background: var(--surface); border-right: 1px solid var(--border-strong); padding: 22px 24px; overflow-y: auto;
+  }
+  .pane-right {
+    background: var(--bg); padding: 22px 24px; overflow-y: auto; display: flex; flex-direction: column;
+  }
+  @media (max-width: 960px) {
+    .split-layout { grid-template-columns: 1fr; }
+    .pane-left { border-right: none; border-bottom: 2px solid var(--border-strong); }
+  }
+
+  /* Code Blocks (Display Only) */
+  .code-card {
+    background: var(--code-bg); color: #e2e8f0; border-radius: 9px;
+    overflow: hidden; border: 1px solid #1e293b; margin: 12px 0;
+  }
+  .code-head {
+    background: #1e293b; color: #cbd5e1; font-size: 0.74rem; font-weight: 700;
+    padding: 6px 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .code-body {
+    overflow-x: auto; padding: 10px 0; font-family: var(--font-mono); font-size: 0.84em; line-height: 1.5;
+  }
+  .code-line { display: flex; padding: 0 12px; white-space: pre; }
+  .ln { min-width: 28px; padding-right: 12px; color: #64748b; text-align: right; user-select: none; flex-shrink: 0; }
+  .tok-kw { color: #93c5fd; font-weight: 600; }
+  .tok-type { color: #67e8f9; }
+  .tok-str { color: #86efac; }
+  .tok-num { color: #fcd34d; }
+  .tok-cmt { color: #94a3b8; font-style: italic; }
+
+  /* Strictly Barebones Bluebook Java Editor */
+  .bluebook-editor {
+    width: 100%; min-height: 380px; flex: 1;
+    background: #ffffff; color: #000000;
+    font-family: var(--font-mono); font-size: 0.92em; line-height: 1.52;
+    padding: 14px; border: 1.5px solid #64748b; border-radius: 6px;
+    resize: vertical; tab-size: 4;
+  }
+  .bluebook-editor:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.16); }
+  .editor-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px; font-size: 0.8rem; color: var(--text-muted);
+  }
+
+  /* Question Meta */
+  .q-meta {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px dashed var(--border-strong);
+  }
+  .q-num-badge { background: var(--header-bg); color: #fff; font-weight: 700; font-size: 0.8rem; padding: 4px 10px; border-radius: 6px; }
+  .flag-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.83rem; font-weight: 600; color: var(--text-muted); cursor: pointer; user-select: none; }
+
+  /* Tables */
+  .ex-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin: 10px 0; }
+  .ex-table th, .ex-table td { border: 1px solid var(--border-strong); padding: 7px 10px; text-align: left; vertical-align: top; }
+  .ex-table th { background: var(--surface-alt); color: var(--header-bg); font-weight: 700; }
+  .ex-table code { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-alt); padding: 1px 4px; border-radius: 4px; }
+
+  /* Collapsible Walkthrough Annotations */
+  details.callout { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 12px; overflow: hidden; }
+  details.callout summary { padding: 11px 14px; font-weight: 700; font-size: 0.9rem; color: var(--header-bg); background: var(--surface-alt); cursor: pointer; user-select: none; }
+  details.callout .callout-body { padding: 12px 15px; font-size: 0.9em; border-top: 1px solid var(--border); }
+  details.callout.trap summary { background: var(--warning-bg); color: var(--warning); }
+  details.callout.credit summary { background: var(--success-bg); color: var(--success); }
+
+  /* Footer Question Navigator */
+  .exam-footer {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 66px;
+    background: var(--surface); border-top: 1px solid var(--border-strong);
+    padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+    z-index: 45; box-shadow: 0 -2px 12px rgba(15,23,42,0.06);
+  }
+  .footer-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 72vw; overflow-x: auto; padding: 4px 0; }
+  .nav-q-btn {
+    padding: 5px 10px; border-radius: 6px; border: 2px solid var(--border-strong);
+    background: var(--surface); font-weight: 700; font-size: 0.78rem; cursor: pointer; white-space: nowrap;
+  }
+  .nav-q-btn.answered { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+  .nav-q-btn.flagged { box-shadow: inset 0 0 0 2px var(--warning); }
+  .nav-q-btn.current { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Setup Panel & Unit Filters */
+  .setup-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px 24px; box-shadow: var(--shadow); margin-bottom: 20px;
+  }
+  .unit-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin: 14px 0;
+  }
+  .unit-chip {
+    display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;
+    border: 1.5px solid var(--border); border-radius: 9px; background: var(--surface);
+    cursor: pointer; font-size: 0.85rem; transition: border-color 0.12s, background 0.12s;
+  }
+  .unit-chip:hover { border-color: var(--accent); }
+  .unit-chip.checked { border-color: var(--accent); background: var(--accent-soft); }
+  .unit-chip input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; }
+  .unit-chip-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* MCQ Choice Row with Bluebook Answer Eliminator */
+  .mcq-choice-row { display: flex; align-items: stretch; gap: 8px; margin-bottom: 10px; }
+  .mcq-choice {
+    flex: 1; display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px; border: 1.5px solid var(--border-strong); border-radius: 10px;
+    background: var(--surface); cursor: pointer; text-align: left; font-size: 0.92rem;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .mcq-choice:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mcq-choice.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .mcq-choice.eliminated { opacity: 0.48; text-decoration: line-through; background: var(--surface-alt); }
+  .mcq-choice.is-correct { border-color: var(--success); background: var(--success-bg); }
+  .mcq-choice.is-wrong { border-color: var(--danger); background: var(--danger-bg); }
+  .choice-letter {
+    min-width: 28px; height: 28px; border-radius: 999px;
+    border: 1.5px solid var(--border-strong); display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.82rem; color: var(--header-bg); background: #fff; flex-shrink: 0;
+  }
+  .mcq-choice.selected .choice-letter { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .mcq-choice.is-correct .choice-letter { background: var(--success); border-color: var(--success); color: #fff; }
+  .mcq-choice.is-wrong .choice-letter { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .elim-btn {
+    width: 38px; border-radius: 10px; border: 1.5px solid var(--border-strong); background: var(--surface);
+    color: var(--text-muted); font-weight: 700; font-size: 0.82rem; cursor: pointer; flex-shrink: 0;
+    text-decoration: line-through;
+  }
+  .elim-btn:hover, .elim-btn.active { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+
+  .explain-box {
+    border-radius: 10px; padding: 14px 16px; margin-top: 14px; font-size: 0.88rem;
+    border: 1px solid var(--border); background: var(--surface-alt);
+  }
+  .explain-box.good { background: var(--success-bg); border-color: var(--success-border); }
+  .explain-box.bad { background: var(--danger-bg); border-color: var(--danger-border); }
+
+  .unit-breakdown-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 12px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border);
+    margin-bottom: 8px; font-size: 0.88rem; flex-wrap: wrap;
+  }
+  .bar-track { flex: 1; height: 8px; border-radius: 999px; background: #cbd5e1; overflow: hidden; min-width: 120px; max-width: 240px; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+  .bar-fill.high { background: var(--success); }
+  .bar-fill.low { background: var(--danger); }
+
+  /* Feedback & Self-Grading */
+  .summary-banner {
+    background: var(--header-bg); color: #fff; border-radius: 14px; padding: 22px 26px; margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+  }
+  .summary-banner h2 { margin: 0 0 6px; font-size: 1.4rem; }
+  .summary-banner p { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
+  .score-pill {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22);
+    padding: 10px 18px; border-radius: 12px; text-align: center; min-width: 145px;
+  }
+  .score-pill .big { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+  .score-pill .sub { font-size: 0.72rem; color: #cbd5e1; text-transform: uppercase; }
+
+  .feedback-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow);
+  }
+  .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 12px 0; }
+  .compare-box { border-radius: 9px; padding: 12px 14px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 0.88rem; }
+  .compare-box.model { background: var(--success-bg); border-color: var(--success-border); }
+  .compare-box.nearmiss { background: var(--danger-bg); border-color: var(--danger-border); }
+  .compare-box h5 { margin: 0 0 6px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .compare-box.model h5 { color: var(--success); }
+  .compare-box.nearmiss h5 { color: var(--danger); }
+
+  .rubric-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 12px 15px; margin-top: 12px; }
+  .rubric-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; cursor: pointer; }
+  .rubric-item:last-child { border-bottom: none; }
+  .rubric-item input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
+
+  .penalty-callout {
+    background: var(--accent-soft); border: 1px solid #bfdbfe; border-left: 4px solid var(--accent);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; font-size: 0.86rem;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;
+  }
+
+  /* Find the Mistake */
+  .mistake-opt {
+    display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px;
+    border: 1.5px solid var(--border-strong); border-radius: 9px; background: var(--surface); margin-bottom: 10px; cursor: pointer;
+  }
+  .mistake-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mistake-opt.correct-pick { border-color: var(--success); background: var(--success-bg); }
+  .mistake-opt.wrong-pick { border-color: var(--danger); background: var(--danger-bg); }
+  .mistake-opt.missed-pick { border-color: var(--warning); background: var(--warning-bg); }
+
+  /* Modals / Java Quick Reference Drawer */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.48); z-index: 90;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-card {
+    background: var(--surface); border-radius: 14px; max-width: 820px; width: 100%;
+    max-height: 88vh; overflow-y: auto; padding: 22px 26px; box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border);
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+  }
+  .modal-head h3 { margin: 0; color: var(--header-bg); font-size: 1.15rem; }
+
+  .hidden { display: none !important; }
+  .muted { color: var(--text-muted); }
+
+  @media print {
+    .topbar, .exam-footer, .no-print { display: none !important; }
+    body { background: #fff; }
+    .app-shell { padding: 0; }
+    .feedback-card, .summary-banner, .penalty-callout { box-shadow: none; break-inside: avoid; border: 1px solid #cbd5e1; }
+    .summary-banner { background: #f1f5f9 !important; color: #0f172a !important; }
+    .summary-banner p, .score-pill .sub { color: #334155 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+<main class="app-shell zoom-scope" id="app"></main>
+<footer class="exam-footer hidden" id="examFooter"></footer>
+<div id="modalRoot"></div>
+
+<script>
+// ============================================================================
+//  STATE & PERSISTENCE (ZERO EXTERNAL DEPENDENCIES)
+// ============================================================================
+const STORAGE_KEY = "ap_csa_practice_studio_v2";
+const defaultState = {
+  wtDone: {},
+  mockDrafts: {},
+  mockResults: {},
+  mistakesDone: {},
+  mcqStats: { answered: 0, correct: 0, byUnit: {} }
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(defaultState));
+    return { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(raw) };
+  } catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+let state = loadState();
+let view = "mcqSetup"; // mcqSetup | mcqSession | mcqResults | wtList | wtView | mockList | mockExam | mockFeedback | mistakeList | mistakeView
+let activeId = null;
+let activeQIdx = 0;
+let zoomLevel = 1;
+
+// Timer state
+let timerInt = null;
+let timerPaused = false;
+let timerHidden = false;
+let untimed = false;
+let remainingSec = 5400;
+let elapsedSec = 0;
+
+// Find the Mistake scratch state
+let mistakePicks = {};
+let mistakeChecked = false;
+
+// MCQ Session state
+let mcqSelectedUnits = [1,2,3,4,5,6,7,8];
+let mcqShuffle = true;
+let mcqMode = "practice"; // "practice" | "quiz"
+let mcqQueue = [];
+let mcqIdx = 0;
+let mcqAnswers = {};
+let mcqChecked = {};
+let mcqEliminated = {};
+let mcqFlags = {};
+
+function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+function fmtTime(sec) {
+  const s = Math.max(0, sec);
+  return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+}
+function startTimer(sec, onExpire) {
+  stopTimer();
+  remainingSec = sec;
+  elapsedSec = 0;
+  timerPaused = false;
+  timerInt = setInterval(() => {
+    if (timerPaused) return;
+    elapsedSec++;
+    if (!untimed) {
+      remainingSec = Math.max(0, remainingSec - 1);
+      updateTimerUI();
+      if (remainingSec === 0) { stopTimer(); onExpire(); }
+    }
+  }, 1000);
+}
+function updateTimerUI() {
+  const t = document.getElementById("timerReadout");
+  const b = document.getElementById("timerBox");
+  const p = document.getElementById("pauseBtn");
+  if (!t || !b) return;
+  if (untimed) { t.textContent = "Untimed"; b.classList.remove("low"); }
+  else if (timerHidden) { t.textContent = "••:••"; b.classList.remove("low"); }
+  else { t.textContent = fmtTime(remainingSec); b.classList.toggle("low", remainingSec <= 300); }
+  if (p) p.textContent = timerPaused ? "Resume" : "Pause";
+}
+function togglePause() { timerPaused = !timerPaused; updateTimerUI(); }
+function toggleHideTimer() { timerHidden = !timerHidden; updateTimerUI(); }
+function toggleUntimed() { untimed = !untimed; updateTimerUI(); }
+function adjustZoom(delta) {
+  zoomLevel = Math.min(1.26, Math.max(0.84, +(zoomLevel + delta).toFixed(2)));
+  document.documentElement.style.setProperty("--zoom", zoomLevel);
+}
+
+// Utilities
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function highlightJava(code) {
+  let s = esc(code);
+  const strs = [];
+  s = s.replace(/(&quot;|"[^"]*")/g, m => { strs.push(`<span class="tok-str">${m}</span>`); return `___STR_${strs.length-1}___`; });
+  s = s.replace(/(\/\*[\s\S]*?\*\/|\/\/.*)/g, '<span class="tok-cmt">$1</span>');
+  s = s.replace(/\b(public|private|static|class|for|while|if|else|return|new|void|int|double|boolean|true|false|null|this)\b/g, '<span class="tok-kw">$1</span>');
+  s = s.replace(/\b(String|ArrayList|Integer|Double|Math|Object|Task|DayReading|Book|Player|Card|Counter|Student|Rectangle|Box)\b/g, '<span class="tok-type">$1</span>');
+  s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+  s = s.replace(/___STR_(\d+)___/g, (_, i) => strs[i]);
+  return s;
+}
+function codeCard(title, code, badgeText) {
+  const lines = highlightJava(code).split("\n").map((ln, idx) =>
+    `<div class="code-line"><span class="ln">${idx+1}</span><span>${ln || " "}</span></div>`
+  ).join("");
+  return `<div class="code-card"><div class="code-head"><span>${esc(title)}</span><span>${esc(badgeText || "JAVA")}</span></div><div class="code-body">${lines}</div></div>`;
+}
+function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
+function showConfirm(title, body, onOk) {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card" style="max-width:460px">
+        <div class="modal-head"><h3>${esc(title)}</h3><button class="btn secondary sm" onclick="closeModal()">✕</button></div>
+        <p class="muted" style="margin:0 0 18px">${esc(body)}</p>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button class="btn secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn danger" id="confirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("confirmOkBtn").onclick = () => { closeModal(); onOk(); };
+}
+function openQuickRef() {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card">
+        <div class="modal-head"><h3>AP CSA Java Quick Reference</h3><button class="btn secondary sm" onclick="closeModal()">Close</button></div>
+        <div style="background:var(--accent-soft);border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:0.86rem;margin-bottom:14px">
+          <strong>Length Quick Check:</strong>
+          1D/2D Array: <code>arr.length</code> (field) &nbsp;|&nbsp;
+          String: <code>str.length()</code> (method) &nbsp;|&nbsp;
+          ArrayList: <code>list.size()</code> (method)
+        </div>
+        <table class="ex-table">
+          <tr><th style="width:24%">Class</th><th>Constants &amp; Methods</th></tr>
+          <tr><td><strong>String</strong></td><td><code>int length()</code><br><code>String substring(int from, int to)</code><br><code>String substring(int from)</code><br><code>int indexOf(String str)</code><br><code>boolean equals(String other)</code><br><code>int compareTo(String other)</code></td></tr>
+          <tr><td><strong>Integer</strong></td><td><code>Integer.MIN_VALUE</code>, <code>Integer.MAX_VALUE</code><br><code>Integer(int value)</code>, <code>int intValue()</code></td></tr>
+          <tr><td><strong>Double</strong></td><td><code>Double(double value)</code>, <code>double doubleValue()</code></td></tr>
+          <tr><td><strong>Math</strong></td><td><code>int abs(int x)</code>, <code>double abs(double x)</code><br><code>double pow(double base, double exp)</code><br><code>double sqrt(double x)</code><br><code>double random()</code> (returns double in <code>[0.0, 1.0)</code>)</td></tr>
+          <tr><td><strong>ArrayList&lt;E&gt;</strong></td><td><code>int size()</code><br><code>boolean add(E obj)</code>, <code>void add(int index, E obj)</code><br><code>E get(int index)</code>, <code>E set(int index, E obj)</code><br><code>E remove(int index)</code></td></tr>
+          <tr><td><strong>Object</strong></td><td><code>boolean equals(Object other)</code><br><code>String toString()</code></td></tr>
+        </table>
+      </div>
+    </div>`;
+}
+function handleTabKey(e, saveFn) {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const ta = e.target;
+    const s = ta.selectionStart, end = ta.selectionEnd;
+    ta.value = ta.value.substring(0, s) + "    " + ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = s + 4;
+    if (saveFn) saveFn(ta.value);
+  }
+}
+function navTo(targetView, id) {
+  stopTimer();
+  view = targetView;
+  if (id !== undefined) activeId = id;
+  if (targetView === "wtView") { state.wtDone[activeId] = true; saveState(); }
+  if (targetView === "mistakeView") { mistakePicks = {}; mistakeChecked = false; }
+  render();
+}
+
+// ============================================================================
+//  CODE.ORG OBJECTS-FIRST UNITS 1–8 & 40 UPDATED AP CSA MCQs (5 PER UNIT)
+//  (No inheritance, polymorphism, or recursion)
+// ============================================================================
+const CSA_UNITS = [
+  { id: 1, name: "Unit 1: Object-Oriented Programming", sub: "Objects, instantiation, calling methods, dot operator, void vs return" },
+  { id: 2, name: "Unit 2: Class Structure and Design", sub: "Constructors, instance vars, encapsulation, this, getters/setters, toString, static" },
+  { id: 3, name: "Unit 3: Arrays and Algorithms", sub: "1D arrays, traversal, min/max/sum/avg, shifting, duplicates, off-by-one" },
+  { id: 4, name: "Unit 4: Conditions and Logic", sub: "Booleans, De Morgan's Laws, short-circuiting, nested if/else, while/for loops" },
+  { id: 5, name: "Unit 5: Two-Dimensional Arrays", sub: "Row-major vs col-major, arr.length vs arr[0].length, diagonals, borders" },
+  { id: 6, name: "Unit 6: ArrayLists and String Methods", sub: "add/get/set/remove/size, safe removal, substring, indexOf, equals, compareTo" },
+  { id: 7, name: "Unit 7: Method Decomposition", sub: "Static vs instance, helpers, pass-by-value vs references, scope, tracing" },
+  { id: 8, name: "Unit 8: Searching and Sorting", sub: "Linear search, binary search, selection sort, insertion sort, merge sort" }
+];
+
+const CSA_MCQS = [
+  // UNIT 1: Object-Oriented Programming
+  { id:"u1q1", unit:1, q:"Which statement correctly instantiates a Book object using a constructor Book(String title, int pages)?", code:null,
+    choices:["Book b = Book(\"Dune\", 412);","Book b = new Book(\"Dune\", 412);","new Book b(\"Dune\", 412);","Book b = new Book(412, \"Dune\");"], ans:1,
+    exp:"Object creation requires the new keyword and arguments matching the constructor's parameter order (String, int). A omits new; C has invalid syntax; D reverses parameter types." },
+  { id:"u1q2", unit:1, q:"Given a Player object p with method public int getScore(), which statement stores the player's score in variable s?", code:null,
+    choices:["int s = Player.getScore();","int s = p.getScore();","int s = p.getScore;","getScore(p);"], ans:1,
+    exp:"Instance methods are called on an object reference with parentheses using the dot operator: p.getScore(). A calls on the class name; C omits parentheses; D passes p as an argument." },
+  { id:"u1q3", unit:1, q:"What is printed when the code below executes?", code:`Counter c = new Counter(5);\nc.increment(); // void method that adds 1\nSystem.out.println(c.getValue());`,
+    choices:["5","6","0","Compiler error"], ans:1,
+    exp:"c starts at 5. Calling the void method c.increment() mutates c's internal state to 6, and getValue() returns 6." },
+  { id:"u1q4", unit:1, q:"Why does the statement int x = p.reset(); cause a compile-time error if reset is declared public void reset()?", code:null,
+    choices:["void methods cannot be called using the dot operator.","void methods do not return a value that can be assigned to int x.","reset must be called inside System.out.println.","p must be initialized to null first."], ans:1,
+    exp:"A void method performs an action and returns no value, so assigning its call to an int variable is a type mismatch." },
+  { id:"u1q5", unit:1, q:"If Box b1 = new Box(4); and Box b2 = b1; are executed, how many Box objects exist in memory?", code:null,
+    choices:["0","1","2","4"], ans:1,
+    exp:"Only one new keyword executed, so only one Box object exists. Both b1 and b2 hold references (aliases) pointing to that same object." },
+
+  // UNIT 2: Class Structure and Design
+  { id:"u2q1", unit:2, q:"Why are instance variables typically declared private in well-designed Java classes?", code:null,
+    choices:["To make the program compile faster","To enforce encapsulation so external classes must use public methods","To prevent constructors from accessing them","To share one value across all instances"], ans:1,
+    exp:"Encapsulation protects internal state from invalid external modification. Sharing one value across instances is static, not private." },
+  { id:"u2q2", unit:2, q:"What is wrong with the constructor below?", code:`public class Student {\n  private String name;\n  public void Student(String name) {\n    this.name = name;\n  }\n}`,
+    choices:["this.name is illegal in Java.","Constructors must not have a return type (remove void).","Instance variables cannot be String.","The parameter must be named n."], ans:1,
+    exp:"Adding void turns Student(String) into a regular method rather than a constructor. this.name = name properly disambiguates field vs parameter." },
+  { id:"u2q3", unit:2, q:"Which line correctly assigns a parameter radius to an instance variable also named radius?", code:null,
+    choices:["radius = radius;","this.radius = radius;","radius = this.radius;","new.radius = radius;"], ans:1,
+    exp:"this.radius refers to the object's instance variable while radius refers to the parameter. Option A assigns the parameter to itself." },
+  { id:"u2q4", unit:2, q:"What happens when System.out.println(item); runs if item's class defines public String toString()?", code:null,
+    choices:["It prints the memory address and ignores toString().","It automatically invokes item.toString() and prints the returned String.","It throws a NullPointerException.","It causes a compile-time error unless .toString() is typed."], ans:1,
+    exp:"println(Object) automatically calls the object's toString() method." },
+  { id:"u2q5", unit:2, q:"A class Ticket has private static int nextId = 1;. What is true about nextId?", code:null,
+    choices:["Each Ticket object gets its own separate copy of nextId.","All Ticket objects share a single copy of nextId belonging to the class.","nextId cannot be changed after initialization.","nextId can only be accessed inside main."], ans:1,
+    exp:"A static variable belongs to the class itself rather than individual objects, so all instances share the same value." },
+
+  // UNIT 3: Arrays and Algorithms
+  { id:"u3q1", unit:3, q:"What is the output of the code below?", code:`int[] nums = {3, 7, 2, 9};\nint x = nums[1] + nums[nums.length - 1];\nSystem.out.println(x);`,
+    choices:["10","12","16","ArrayIndexOutOfBoundsException"], ans:2,
+    exp:"nums[1] is 7 and nums[nums.length - 1] is nums[3] = 9. 7 + 9 = 16." },
+  { id:"u3q2", unit:3, q:"Which loop traverses every element of int[] arr without throwing an exception?", code:null,
+    choices:["for (int i = 0; i <= arr.length; i++)","for (int i = 1; i < arr.length; i++)","for (int i = 0; i < arr.length; i++)","for (int i = 0; i < arr.length(); i++)"], ans:2,
+    exp:"Valid indices are 0 through arr.length - 1. A goes out of bounds; B skips index 0; D wrongly adds parentheses to .length." },
+  { id:"u3q3", unit:3, q:"A student initializes int max = 0; to find the maximum value in {-12, -5, -20}. What will the algorithm return?", code:null,
+    choices:["-5","-12","0","-20"], ans:2,
+    exp:"Because none of the negative numbers exceed 0, max never updates and wrongly returns 0. Initialize max = arr[0] or Integer.MIN_VALUE." },
+  { id:"u3q4", unit:3, q:"What does the loop below do to {1, 2, 3, 4}?", code:`int[] a = {1, 2, 3, 4};\nfor (int i = a.length - 1; i > 0; i--) {\n  a[i] = a[i - 1];\n}`,
+    choices:["{2, 3, 4, 1}","{1, 1, 2, 3}","{4, 3, 2, 1}","{1, 1, 1, 1}"], ans:1,
+    exp:"Working right to left: a[3]=3, a[2]=2, a[1]=1, leaving a[0]=1. Result is {1, 1, 2, 3}." },
+  { id:"u3q5", unit:3, q:"What is printed when this enhanced for loop finishes?", code:`int[] vals = {2, 4, 6};\nfor (int v : vals) {\n  v = v * 2;\n}\nSystem.out.println(vals[0]);`,
+    choices:["2","4","8","0"], ans:0,
+    exp:"An enhanced for loop variable v holds a copy of each primitive value. Reassigning v does not modify vals[0], so 2 is printed." },
+
+  // UNIT 4: Conditions and Logic
+  { id:"u4q1", unit:4, q:"By De Morgan's Laws, !(a && b) is equivalent to which expression?", code:null,
+    choices:["!a && !b","!a || !b","a || b","!(a || b)"], ans:1,
+    exp:"Negating an AND flips it to OR and negates both operands: !(a && b) == (!a || !b)." },
+  { id:"u4q2", unit:4, q:"Why does if (str != null && str.length() > 0) avoid a NullPointerException when str is null?", code:null,
+    choices:["Java ignores null inside if statements.","Short-circuit evaluation stops after str != null is false, so str.length() is never called.","&& always runs the right side first.","length() returns 0 for null."], ans:1,
+    exp:"With &&, if the left operand is false, the right operand is skipped." },
+  { id:"u4q3", unit:4, q:"How many times does the loop body execute?", code:`int count = 1;\nwhile (count <= 10) {\n  count += 3;\n}`,
+    choices:["3","4","5","Infinite loop"], ans:1,
+    exp:"count takes values 1 -> 4 -> 7 -> 10 -> 13. The body runs for 1, 4, 7, and 10 (4 times)." },
+  { id:"u4q4", unit:4, q:"What is printed when score is 85?", code:`int score = 85;\nint pts = 0;\nif (score >= 80) pts += 10;\nif (score >= 85) pts += 5;\nelse pts += 2;\nSystem.out.println(pts);`,
+    choices:["5","10","12","15"], ans:3,
+    exp:"Both independent if conditions are true for 85: pts gains 10 then 5, totaling 15. The else belongs only to the second if." },
+  { id:"u4q5", unit:4, q:"What is the output of the nested loop below?", code:`int total = 0;\nfor (int i = 0; i < 3; i++) {\n  for (int j = 0; j < 2; j++) {\n    total++;\n  }\n}\nSystem.out.println(total);`,
+    choices:["3","5","6","9"], ans:2,
+    exp:"The outer loop runs 3 times and the inner loop runs 2 times each, so total increments 3 × 2 = 6 times." },
+
+  // UNIT 5: Two-Dimensional Arrays
+  { id:"u5q1", unit:5, q:"For a rectangular 2D array int[][] grid = new int[4][6];, what are grid.length and grid[0].length?", code:null,
+    choices:["grid.length is 6; grid[0].length is 4","grid.length is 4; grid[0].length is 6","Both are 24","Both are 4"], ans:1,
+    exp:"In Java, grid.length is the number of rows (4) and grid[0].length is the number of columns (6)." },
+  { id:"u5q2", unit:5, q:"Which pair of loops traverses int[][] mat in COLUMN-major order?", code:null,
+    choices:["for (int r = 0; r < mat.length; r++) for (int c = 0; c < mat[0].length; c++)","for (int c = 0; c < mat[0].length; c++) for (int r = 0; r < mat.length; r++)","for (int r = 0; r < mat[0].length; r++) for (int c = 0; c < mat.length; c++)","for (int[] row : mat) for (int val : row)"], ans:1,
+    exp:"Column-major puts the column index c on the outer loop (bounded by mat[0].length) and row index r on the inner loop (bounded by mat.length)." },
+  { id:"u5q3", unit:5, q:"What value is printed?", code:`int[][] m = { {1, 2, 3}, {4, 5, 6} };\nSystem.out.println(m[1][2]);`,
+    choices:["2","3","5","6"], ans:3,
+    exp:"Row index 1 is {4, 5, 6}; column index 2 in that row is 6." },
+  { id:"u5q4", unit:5, q:"Which expression accesses the bottom-right element of any non-empty rectangular 2D array grid?", code:null,
+    choices:["grid[grid.length][grid[0].length]","grid[grid.length - 1][grid[0].length - 1]","grid[grid[0].length - 1][grid.length - 1]","grid[0][grid.length - 1]"], ans:1,
+    exp:"The last row index is grid.length - 1 and the last column index is grid[0].length - 1." },
+  { id:"u5q5", unit:5, q:"On a square 2D array int[][] sq of size n × n, which condition identifies main-diagonal elements?", code:null,
+    choices:["r == c","r + c == n","r > c","r == 0 || c == 0"], ans:0,
+    exp:"Main diagonal cells run from (0,0) to (n-1,n-1), where row index equals column index (r == c)." },
+
+  // UNIT 6: ArrayLists and String Methods
+  { id:"u6q1", unit:6, q:"What does the list contain after this code runs?", code:`ArrayList<String> list = new ArrayList<String>();\nlist.add("A");\nlist.add("B");\nlist.add(1, "C");\nlist.set(0, "D");`,
+    choices:["[\"D\", \"C\", \"B\"]","[\"D\", \"B\", \"C\"]","[\"A\", \"C\", \"B\"]","[\"D\", \"C\"]"], ans:0,
+    exp:"add(\"A\"), add(\"B\") -> [A, B]. add(1, \"C\") inserts at index 1 -> [A, C, B]. set(0, \"D\") replaces index 0 -> [D, C, B]." },
+  { id:"u6q2", unit:6, q:"What is printed by the following String code?", code:`String s = "computer";\nSystem.out.println(s.substring(2, 5));`,
+    choices:["\"com\"","\"omp\"","\"mpu\"","\"mput\""], ans:2,
+    exp:"substring(2, 5) starts at index 2 ('m') and stops BEFORE index 5 ('t'), returning \"mpu\"." },
+  { id:"u6q3", unit:6, q:"Why should you loop backward when removing matching elements from an ArrayList?", code:null,
+    choices:["ArrayList.remove() only accepts negative indices.","Removing an element shifts later elements left, which can cause a forward loop to skip the next element.","size() never changes during removal.","Backward loops are always faster than O(n)."], ans:1,
+    exp:"Looping from list.size() - 1 down to 0 prevents skipping an element that shifted into the current index." },
+  { id:"u6q4", unit:6, q:"What does \"banana\".indexOf(\"na\") return?", code:null,
+    choices:["-1","2","3","4"], ans:1,
+    exp:"indexOf returns the starting index of the FIRST occurrence: b(0) a(1) n(2) a(3) -> 2." },
+  { id:"u6q5", unit:6, q:"If String a = \"apple\"; and String b = \"apricot\";, what is true about a.compareTo(b)?", code:null,
+    choices:["It returns a negative integer.","It returns 0.","It returns a positive integer.","It throws a compile error."], ans:0,
+    exp:"\"apple\" comes alphabetically before \"apricot\" ('p' < 'r'), so compareTo returns a negative integer." },
+
+  // UNIT 7: Method Decomposition (No Recursion)
+  { id:"u7q1", unit:7, q:"What is printed when this code runs?", code:`public static void change(int x) {\n  x = x + 10;\n}\n// In main:\nint n = 5;\nchange(n);\nSystem.out.println(n);`,
+    choices:["5","10","15","0"], ans:0,
+    exp:"Java passes primitives by value. change receives a copy of n, so n in main remains 5." },
+  { id:"u7q2", unit:7, q:"When a helper method modifies the contents of an ArrayList passed as a parameter, what happens to the caller's list?", code:null,
+    choices:["The caller's list is unchanged.","The caller's list reflects the changes because both hold references to the same ArrayList object.","Java throws a ConcurrentModificationException.","A deep copy is automatically made."], ans:1,
+    exp:"Object references are passed by value, so the parameter points to the exact same ArrayList in memory and mutating it affects the caller's list." },
+  { id:"u7q3", unit:7, q:"Can a static method directly access a non-static instance variable of the same class?", code:null,
+    choices:["Yes, always.","No—a static method has no implicit object reference (this).","Yes, if the variable is private.","Only inside a for loop."], ans:1,
+    exp:"Static methods belong to the class, not an instance, so they cannot reference instance variables directly without an object." },
+  { id:"u7q4", unit:7, q:"Which variable is in scope ONLY inside the for loop body?", code:`int total = 0;\nfor (int i = 0; i < 5; i++) {\n  int temp = i * 2;\n  total += temp;\n}`,
+    choices:["total","temp","Both total and temp","Neither"], ans:1,
+    exp:"temp (and i) are declared within the for loop block and cannot be accessed after the closing brace." },
+  { id:"u7q5", unit:7, q:"What is the main benefit of decomposing a large method into smaller helper methods?", code:null,
+    choices:["It reduces the number of bits in an int.","It improves readability, reusability, and makes debugging/testing easier.","It eliminates the need for return statements.","It converts arrays into ArrayLists automatically."], ans:1,
+    exp:"Modular helper methods isolate focused tasks so code is clearer to reason about and easier to reuse and maintain." },
+
+  // UNIT 8: Searching and Sorting
+  { id:"u8q1", unit:8, q:"Which precondition MUST be met before binary search can run on an array?", code:null,
+    choices:["The array must have an even length.","The array must be sorted.","The array must contain only positive ints.","The array must contain no duplicates."], ans:1,
+    exp:"Binary search relies on sorted order to eliminate half of the remaining elements at each step." },
+  { id:"u8q2", unit:8, q:"What is the worst-case number of elements checked by binary search on a sorted array of 100 elements?", code:null,
+    choices:["7","25","50","100"], ans:0,
+    exp:"2^7 = 128 ≥ 100, so binary search inspects at most 7 elements." },
+  { id:"u8q3", unit:8, q:"How does selection sort work on each outer-loop pass i?", code:null,
+    choices:["It finds the minimum element in the unsorted region and swaps it into position i.","It splits the array in half and merges sorted halves.","It compares only adjacent pairs forever.","It requires a sorted array first."], ans:0,
+    exp:"Selection sort locates the minimum value from i..end and swaps it into index i." },
+  { id:"u8q4", unit:8, q:"After the first few passes of insertion sort, which invariant is always true?", code:null,
+    choices:["The first k elements are in relative sorted order.","The largest element is guaranteed to be at index 0.","No elements have moved.","Every element is strictly unique."], ans:0,
+    exp:"Insertion sort maintains a sorted prefix on the left and inserts each next element into its proper position within that prefix." },
+  { id:"u8q5", unit:8, q:"Which sorting algorithm uses a divide-and-conquer strategy that splits the array into halves and merges them back in sorted order?", code:null,
+    choices:["Linear search","Selection sort","Insertion sort","Merge sort"], ans:3,
+    exp:"Merge sort divides the list into halves, sorts each half, and merges the sorted halves into one sorted list." }
+];
+
+// ============================================================================
+//  8 ANNOTATED WALKTHROUGHS (UPDATED 4-FRQ FORMAT)
+// ============================================================================
+const CSA_WALKTHROUGHS = [
+  { id:"w1", qType:"Q1 — Methods & Control Structures", title:"FitnessTracker", focus:"Helper method calls & stacked conditionals",
+    prompt:"Given helper <code>public int getStepsForDay(int day)</code> (days 1..numDays) and <code>private int dailyGoal</code>, write <code>public int totalBonusPoints(int numDays)</code>. Award 10 pts for meeting dailyGoal, plus 5 extra pts for reaching dailyGoal + 2000.",
+    starter:`public class FitnessTracker {\n  private int dailyGoal;\n  public int getStepsForDay(int day) { /* implementation not shown */ }\n  public int totalBonusPoints(int numDays) { /* to be implemented */ }\n}`,
+    trap:"Loop 1..numDays (not 0-based). Use two separate if statements so meeting dailyGoal + 2000 earns 15 total points.",
+    logic:["Initialize int total = 0;","Loop for (int day = 1; day <= numDays; day++)","Call int s = getStepsForDay(day);","If s >= dailyGoal add 10; if s >= dailyGoal + 2000 add 5","Return total"],
+    solution:`public int totalBonusPoints(int numDays) {\n  int total = 0;\n  for (int day = 1; day <= numDays; day++) {\n    int s = getStepsForDay(day);\n    if (s >= dailyGoal) total += 10;\n    if (s >= dailyGoal + 2000) total += 5;\n  }\n  return total;\n}` },
+  { id:"w2", qType:"Q1 — String Traversal", title:"MessageScrubber", focus:"Safe substring() upper bounds",
+    prompt:"Write <code>public int countTag(String msg, String tag)</code> returning how many times <code>tag</code> appears in <code>msg</code>. Assume tag.length() >= 1.",
+    starter:`public class MessageScrubber {\n  public int countTag(String msg, String tag) { /* to be implemented */ }\n}`,
+    trap:"Stop loop at i <= msg.length() - tag.length() to prevent StringIndexOutOfBoundsException. Compare Strings with .equals().",
+    logic:["Initialize count = 0 and len = tag.length()","Loop i from 0 to msg.length() - len inclusive","Compare msg.substring(i, i + len).equals(tag)","Return count"],
+    solution:`public int countTag(String msg, String tag) {\n  int count = 0, len = tag.length();\n  for (int i = 0; i <= msg.length() - len; i++) {\n    if (msg.substring(i, i + len).equals(tag)) count++;\n  }\n  return count;\n}` },
+  { id:"w3", qType:"Q2 — Class Design", title:"BookingSlot", focus:"Private fields, constructor, mutator & accessor",
+    prompt:"Design class <code>BookingSlot</code> with private roomName (String), capacity (int), booked (int, starts 0). Include constructor BookingSlot(String, int), boolean reserve(int guests), and int getAvailableSeats().",
+    starter:`// Write the complete public class BookingSlot`,
+    trap:"Keep all instance variables private. Constructors must NEVER have a return type.",
+    logic:["Declare private String roomName; private int capacity, booked;","Constructor sets roomName, capacity, and booked = 0","reserve validates guests >= 0 && booked + guests <= capacity","getAvailableSeats returns capacity - booked"],
+    solution:`public class BookingSlot {\n  private String roomName;\n  private int capacity, booked;\n  public BookingSlot(String room, int cap) {\n    roomName = room; capacity = cap; booked = 0;\n  }\n  public boolean reserve(int guests) {\n    if (guests >= 0 && booked + guests <= capacity) {\n      booked += guests; return true;\n    }\n    return false;\n  }\n  public int getAvailableSeats() { return capacity - booked; }\n}` },
+  { id:"w4", qType:"Q2 — Class Design", title:"BatteryPack", focus:"Clamping bounds & avoiding integer division",
+    prompt:"Design <code>BatteryPack</code> with private maxCharge and currentCharge (starts at maxCharge). Include use(int), recharge(int), and getPercent() returning int 0..100.",
+    starter:`// Write the complete public class BatteryPack`,
+    trap:"(currentCharge / maxCharge) * 100 truncates to 0! Multiply by 100 before dividing.",
+    logic:["Clamp use() at 0 using Math.max","Clamp recharge() at maxCharge using Math.min","Return (currentCharge * 100) / maxCharge"],
+    solution:`public class BatteryPack {\n  private int maxCharge, currentCharge;\n  public BatteryPack(int max) { maxCharge = max; currentCharge = max; }\n  public void use(int amt) { currentCharge = Math.max(0, currentCharge - amt); }\n  public void recharge(int amt) { currentCharge = Math.min(maxCharge, currentCharge + amt); }\n  public int getPercent() { return (currentCharge * 100) / maxCharge; }\n}` },
+  { id:"w5", qType:"Q3 — ArrayList Analysis", title:"WeatherArchive", focus:"Filtering & divide-by-zero protection",
+    prompt:"Given <code>private ArrayList&lt;DayReading&gt; readings;</code> with getTemp() and isRainy(), write <code>public double averageRainyTemp()</code> returning 0.0 if none.",
+    starter:`public class WeatherArchive {\n  private ArrayList<DayReading> readings;\n  public double averageRainyTemp() { /* to be implemented */ }\n}`,
+    trap:"Guard count == 0 before dividing. Use double sum to prevent integer truncation.",
+    logic:["double sum = 0.0; int count = 0;","Traverse readings with enhanced for loop","If d.isRainy(), add temp and increment count","Return count == 0 ? 0.0 : sum / count"],
+    solution:`public double averageRainyTemp() {\n  double sum = 0.0; int count = 0;\n  for (DayReading d : readings) {\n    if (d.isRainy()) { sum += d.getTemp(); count++; }\n  }\n  return count == 0 ? 0.0 : sum / count;\n}` },
+  { id:"w6", qType:"Q3 — ArrayList Safe Removal", title:"TaskQueue", focus:"Removing elements without skipping",
+    prompt:"Write <code>public int removeCompleted(ArrayList&lt;Task&gt; tasks)</code> removing all tasks where isDone() is true and returning the removed count.",
+    starter:`public class TaskQueue {\n  public int removeCompleted(ArrayList<Task> tasks) { /* to be implemented */ }\n}`,
+    trap:"Forward loop with remove(i) and no i-- skips consecutive completed tasks! Loop backward.",
+    logic:["int removed = 0;","for (int i = tasks.size() - 1; i >= 0; i--)","if (tasks.get(i).isDone()) { tasks.remove(i); removed++; }","return removed;"],
+    solution:`public int removeCompleted(ArrayList<Task> tasks) {\n  int removed = 0;\n  for (int i = tasks.size() - 1; i >= 0; i--) {\n    if (tasks.get(i).isDone()) { tasks.remove(i); removed++; }\n  }\n  return removed;\n}` },
+  { id:"w7", qType:"Q4 — 2D Arrays", title:"SeatingChart", focus:"Row-major traversal & null safety",
+    prompt:"Given <code>private String[][] seats;</code> where empty seats are null, write <code>public int totalOccupied()</code>.",
+    starter:`public class SeatingChart {\n  private String[][] seats;\n  public int totalOccupied() { /* to be implemented */ }\n}`,
+    trap:"Always check != null. Use seats.length for rows and seats[r].length for columns.",
+    logic:["int count = 0;","Outer loop r < seats.length","Inner loop c < seats[r].length","If seats[r][c] != null, count++"],
+    solution:`public int totalOccupied() {\n  int count = 0;\n  for (int r = 0; r < seats.length; r++)\n    for (int c = 0; c < seats[r].length; c++)\n      if (seats[r][c] != null) count++;\n  return count;\n}` },
+  { id:"w8", qType:"Q4 — 2D Arrays", title:"HeatmapAnalyzer", focus:"Short-circuit bounds checks on neighbors",
+    prompt:"Write <code>public boolean isLocalPeak(int[][] grid, int r, int c)</code> returning true if grid[r][c] is strictly greater than all existing orthogonal neighbors.",
+    starter:`public class HeatmapAnalyzer {\n  public boolean isLocalPeak(int[][] grid, int r, int c) { /* to be implemented */ }\n}`,
+    trap:"Check bounds (r > 0, r < grid.length - 1, c > 0, c < grid[0].length - 1) BEFORE indexing grid.",
+    logic:["Store int v = grid[r][c]","Check up, down, left, right with bounds guard first","Return false if any neighbor >= v; else return true"],
+    solution:`public boolean isLocalPeak(int[][] grid, int r, int c) {\n  int v = grid[r][c];\n  if (r > 0 && grid[r-1][c] >= v) return false;\n  if (r < grid.length - 1 && grid[r+1][c] >= v) return false;\n  if (c > 0 && grid[r][c-1] >= v) return false;\n  if (c < grid[0].length - 1 && grid[r][c+1] >= v) return false;\n  return true;\n}` }
+];
+
+// ============================================================================
+//  2 FULL 4-QUESTION MOCK EXAMS (MOCK A & MOCK B)
+// ============================================================================
+const CSA_MOCKS = [
+  {
+    id:"mockA", title:"Mock Exam A", subtitle:"Updated 4-FRQ Format · 90 Minutes",
+    questions:[
+      { num:"Q1", type:"Methods & Control Structures", maxPts:9,
+        prompt:"Using helper <code>public int letterValue(String ch)</code>, write <code>public int scoreWord(String word)</code> returning the sum of letter values plus a +5 bonus for each consecutive pair of identical letters.",
+        given:`public class WordScorer {\n  public int letterValue(String ch) { /* not shown */ }\n  public int scoreWord(String word) { /* implement */ }\n}`,
+        examples:[["\"cat\"","sum of c+a+t"],["\"book\"","sum + 5 (pair \"oo\")"]],
+        canonical:`public int scoreWord(String word) {\n  int total = 0;\n  for (int i = 0; i < word.length(); i++) {\n    String curr = word.substring(i, i + 1);\n    total += letterValue(curr);\n    if (i > 0 && curr.equals(word.substring(i - 1, i))) total += 5;\n  }\n  return total;\n}`,
+        nearmiss:`public int scoreWord(String word) {\n  int total = 0;\n  for (int i = 0; i < word.length(); i++) {\n    total += letterValue(word.substring(i, i + 1));\n    if (word.substring(i, i + 1) == word.substring(i + 1, i + 2)) total += 5;\n  }\n  return total;\n}`,
+        whyMiss:"Uses == on Strings and goes out of bounds on the last iteration.",
+        rubric:["Correct header returning int","Initializes accumulator","In-bounds loop over word","Uses substring(i, i+1)","Calls letterValue(curr)","Guards neighbor index","Compares with .equals()","Adds +5 bonus","Returns total"]
+      },
+      { num:"Q2", type:"Class Design", maxPts:9,
+        prompt:"Write <code>public class LibraryItem</code> with private title (String), maxDays (int), isCheckedOut (boolean, false). Include constructor LibraryItem(String, int), boolean checkOut(), void returnItem(), and int lateFee(int daysKept) returning 0 if daysKept <= maxDays else (daysKept - maxDays) * 2.",
+        given:`// Write the entire public class LibraryItem`,
+        examples:[["checkOut()","true first call, false second"],["lateFee(17) with maxDays=14","returns 6"]],
+        canonical:`public class LibraryItem {\n  private String title; private int maxDays; private boolean isCheckedOut;\n  public LibraryItem(String t, int d) { title = t; maxDays = d; isCheckedOut = false; }\n  public boolean checkOut() { if (!isCheckedOut) { isCheckedOut = true; return true; } return false; }\n  public void returnItem() { isCheckedOut = false; }\n  public int lateFee(int daysKept) { return daysKept <= maxDays ? 0 : (daysKept - maxDays) * 2; }\n}`,
+        nearmiss:`public class LibraryItem {\n  String title; int maxDays; boolean isCheckedOut;\n  public void LibraryItem(String t, int d) { title=t; maxDays=d; }\n  public int lateFee(int dk) { return (dk - maxDays) * 2; }\n}`,
+        whyMiss:"Missing private modifiers, void on constructor, negative lateFee when on time.",
+        rubric:["public class LibraryItem","All fields private","Constructor has no return type","Initializes all 3 fields","checkOut sets true & returns true","checkOut returns false when out","returnItem resets false","lateFee returns 0 when on time","lateFee computes overdue fee"]
+      },
+      { num:"Q3", type:"ArrayList Data Analysis", maxPts:7,
+        prompt:"Write <code>public int removeOutliers(ArrayList&lt;Integer&gt; temps, int minVal, int maxVal)</code> removing elements < minVal or > maxVal and returning count removed.",
+        given:`public class TempCleaner {\n  public int removeOutliers(ArrayList<Integer> temps, int minVal, int maxVal) { /* implement */ }\n}`,
+        examples:[["[10,50,99,60], 40, 80","becomes [50,60], returns 2"]],
+        canonical:`public int removeOutliers(ArrayList<Integer> temps, int minVal, int maxVal) {\n  int rem = 0;\n  for (int i = temps.size() - 1; i >= 0; i--) {\n    int v = temps.get(i);\n    if (v < minVal || v > maxVal) { temps.remove(i); rem++; }\n  }\n  return rem;\n}`,
+        nearmiss:`for (int i = 0; i < temps.size(); i++)\n  if (temps.get(i) < minVal || temps.get(i) > maxVal) { temps.remove(i); rem++; }`,
+        whyMiss:"Forward removal without i-- skips consecutive outliers.",
+        rubric:["Valid header returning int","Counter initialized to 0","Uses .size() and .get()","Safe removal loop","Correct || condition","Calls .remove(i) & increments","Returns count"]
+      },
+      { num:"Q4", type:"2D Arrays", maxPts:7,
+        prompt:"Write <code>public int maxColumnSum(int[][] scores)</code> returning the largest column sum in rectangular array scores.",
+        given:`public class ScoreMatrix {\n  public int maxColumnSum(int[][] scores) { /* implement */ }\n}`,
+        examples:[["{{1,2,3},{4,5,6}}","returns 9"]],
+        canonical:`public int maxColumnSum(int[][] scores) {\n  int maxSum = Integer.MIN_VALUE;\n  for (int c = 0; c < scores[0].length; c++) {\n    int sum = 0;\n    for (int r = 0; r < scores.length; r++) sum += scores[r][c];\n    if (sum > maxSum) maxSum = sum;\n  }\n  return maxSum;\n}`,
+        nearmiss:`int maxSum = 0;\nfor (int c = 0; c < scores.length; c++) ...`,
+        whyMiss:"Swaps rows/cols length and fails when all column sums are negative.",
+        rubric:["Initializes maxSum safely","Outer loop uses scores[0].length","Inner loop uses scores.length","Resets column sum per column","Accesses scores[r][c]","Updates maxSum","Returns maxSum"]
+      }
+    ]
+  },
+  {
+    id:"mockB", title:"Mock Exam B", subtitle:"Updated 4-FRQ Format · 90 Minutes",
+    questions:[
+      { num:"Q1", type:"Methods & Control Structures", maxPts:9,
+        prompt:"Write <code>public String abbreviate(String phrase)</code> returning the first letter of every space-separated word.",
+        given:`public class TextTools {\n  public String abbreviate(String phrase) { /* implement */ }\n}`,
+        examples:[["\"Computer Science A\"","returns \"CSA\""]],
+        canonical:`public String abbreviate(String phrase) {\n  String res = phrase.substring(0, 1);\n  for (int i = 0; i < phrase.length() - 1; i++) {\n    if (phrase.substring(i, i + 1).equals(\" \")) res += phrase.substring(i + 1, i + 2);\n  }\n  return res;\n}`,
+        nearmiss:`String res = \"\";\nfor (int i = 0; i < phrase.length(); i++)\n  if (phrase.substring(i, i + 1) == \" \") res += phrase.substring(i + 1, i + 2);`,
+        whyMiss:"Skips first letter and compares Strings with ==.",
+        rubric:["Returns String","Includes first letter","In-bounds loop","Uses .equals(\" \")","Appends next char","Returns result","No out-of-bounds","Handles single word","Clean concatenation"]
+      },
+      { num:"Q2", type:"Class Design", maxPts:9,
+        prompt:"Design <code>VendingItem</code> with private name (String), priceCents (int), stock (int). Include constructor VendingItem(String, int, int), boolean dispense(int paidCents), void restock(int added).",
+        given:`// Write the entire public class VendingItem`,
+        examples:[["dispense(150) when price=125, stock=2","true, stock becomes 1"]],
+        canonical:`public class VendingItem {\n  private String name; private int priceCents, stock;\n  public VendingItem(String n, int p, int s) { name = n; priceCents = p; stock = s; }\n  public boolean dispense(int paid) {\n    if (stock > 0 && paid >= priceCents) { stock--; return true; }\n    return false;\n  }\n  public void restock(int added) { if (added > 0) stock += added; }\n}`,
+        nearmiss:`public boolean dispense(int paid) { stock--; return paid >= priceCents; }`,
+        whyMiss:"Decrements stock even when out of stock or underpaid.",
+        rubric:["public class VendingItem","All fields private","Valid constructor","Assigns all fields","Checks stock > 0","Checks paid >= priceCents","Updates stock only on success","restock checks added > 0","restock updates stock"]
+      },
+      { num:"Q3", type:"ArrayList Data Analysis", maxPts:7,
+        prompt:"Write <code>public ArrayList&lt;String&gt; filterByPrefix(ArrayList&lt;String&gt; words, String prefix)</code> returning a NEW list without modifying words.",
+        given:`public class WordFilter {\n  public ArrayList<String> filterByPrefix(ArrayList<String> words, String prefix) { /* implement */ }\n}`,
+        examples:[["[\"apple\",\"apricot\",\"banana\"], \"ap\"","returns [\"apple\",\"apricot\"]"]],
+        canonical:`public ArrayList<String> filterByPrefix(ArrayList<String> words, String prefix) {\n  ArrayList<String> out = new ArrayList<String>();\n  for (String w : words) {\n    if (w.indexOf(prefix) == 0) out.add(w);\n  }\n  return out;\n}`,
+        nearmiss:`for (int i = 0; i < words.size(); i++) if (...) words.remove(i); return words;`,
+        whyMiss:"Mutates input list and risks skipping elements.",
+        rubric:["Creates new ArrayList","Does not modify words","Traverses all elements","Checks prefix safely","Adds matches","Returns new list","Handles empty/short words"]
+      },
+      { num:"Q4", type:"2D Arrays", maxPts:7,
+        prompt:"Write <code>public int countBelowAverage(int[][] grid)</code> returning how many elements are strictly less than the floating-point average of all cells.",
+        given:`public class GridStats {\n  public int countBelowAverage(int[][] grid) { /* implement */ }\n}`,
+        examples:[["{{2,4},{6,8}}","avg=5.0 -> returns 2"]],
+        canonical:`public int countBelowAverage(int[][] grid) {\n  int sum = 0, cells = grid.length * grid[0].length;\n  for (int[] row : grid) for (int v : row) sum += v;\n  double avg = (double) sum / cells;\n  int count = 0;\n  for (int[] row : grid) for (int v : row) if (v < avg) count++;\n  return count;\n}`,
+        nearmiss:`int avg = sum / grid.length;`,
+        whyMiss:"Divides by row count instead of total cells and truncates to int.",
+        rubric:["Sums all elements","Counts total cells","Uses double division","Second traversal","Checks strictly < avg","Increments counter","Returns count"]
+      }
+    ]
+  }
+];
+
+// ============================================================================
+//  8 FIND THE MISTAKE CHALLENGES (AP READER DEDUCTIONS)
+// ============================================================================
+const CSA_MISTAKES = [
+  { id:"m1", title:"Trap 1: Off-by-One Loop Bound", type:"Arrays", prompt:"Sum all elements in int[] arr.",
+    code:`int sum = 0;\nfor (int i = 0; i <= arr.length; i++) sum += arr[i];`,
+    options:[{id:"a",text:"i <= arr.length throws ArrayIndexOutOfBoundsException.",isMistake:true,why:"Valid indices are 0..arr.length-1."},{id:"b",text:"sum is uninitialized.",isMistake:false,why:"sum = 0 is valid."}],
+    corrected:`int sum = 0;\nfor (int i = 0; i < arr.length; i++) sum += arr[i];` },
+  { id:"m2", title:"Trap 2: ArrayList Removal Skip", type:"ArrayList", prompt:"Remove all 0s from ArrayList<Integer> nums.",
+    code:`for (int i = 0; i < nums.size(); i++) {\n  if (nums.get(i) == 0) nums.remove(i);\n}`,
+    options:[{id:"a",text:"Removing forward without i-- skips consecutive 0s.",isMistake:true,why:"Loop backward from nums.size() - 1 down to 0."}],
+    corrected:`for (int i = nums.size() - 1; i >= 0; i--) {\n  if (nums.get(i) == 0) nums.remove(i);\n}` },
+  { id:"m3", title:"Trap 3: Comparing Strings with ==", type:"Strings", prompt:"Check if String w matches String target.",
+    code:`if (w == target) return true;`,
+    options:[{id:"a",text:"Uses == instead of .equals() for String comparison.",isMistake:true,why:"== compares object references, not text content."}],
+    corrected:`if (w.equals(target)) return true;` },
+  { id:"m4", title:"Trap 4: substring() Upper-Bound Error", type:"Strings", prompt:"Count \"ab\" pairs in String s.",
+    code:`for (int i = 0; i < s.length(); i++)\n  if (s.substring(i, i + 2).equals(\"ab\")) c++;`,
+    options:[{id:"a",text:"i + 2 exceeds s.length() on the last iteration.",isMistake:true,why:"Stop loop at i < s.length() - 1."}],
+    corrected:`for (int i = 0; i < s.length() - 1; i++)\n  if (s.substring(i, i + 2).equals(\"ab\")) c++;` },
+  { id:"m5", title:"Trap 5: 2D Row/Column Length Swap", type:"2D Arrays", prompt:"Traverse rectangular int[][] mat.",
+    code:`for (int r = 0; r < mat[0].length; r++)\n  for (int c = 0; c < mat.length; c++) sum += mat[r][c];`,
+    options:[{id:"a",text:"Swaps mat.length and mat[0].length.",isMistake:true,why:"Rows r use mat.length; columns c use mat[0].length."}],
+    corrected:`for (int r = 0; r < mat.length; r++)\n  for (int c = 0; c < mat[0].length; c++) sum += mat[r][c];` },
+  { id:"m6", title:"Trap 6: Missing Return Path", type:"Control Structures", prompt:"Return index of target or -1 if absent.",
+    code:`for (int i = 0; i < a.length; i++) if (a[i] == t) return i;`,
+    options:[{id:"a",text:"Missing return -1; after loop.",isMistake:true,why:"Every path in a non-void method must return a value."}],
+    corrected:`for (int i = 0; i < a.length; i++) if (a[i] == t) return i;\nreturn -1;` },
+  { id:"m7", title:"Trap 7: Constructor Return Type & Visibility", type:"Class Design", prompt:"Define constructor for class Counter.",
+    code:`public class Counter {\n  int count;\n  public void Counter(int s) { count = s; }\n}`,
+    options:[{id:"a",text:"count is not private and constructor illegally has void return type.",isMistake:true,why:"Make fields private and remove void from constructors."}],
+    corrected:`public class Counter {\n  private int count;\n  public Counter(int s) { count = s; }\n}` },
+  { id:"m8", title:"Trap 8: Initializing Max to 0", type:"Arrays", prompt:"Find maximum value in int[] temps (may be negative).",
+    code:`int max = 0;\nfor (int t : temps) if (t > max) max = t;\nreturn max;`,
+    options:[{id:"a",text:"Initializing max to 0 fails if all elements are negative.",isMistake:true,why:"Initialize max to temps[0] or Integer.MIN_VALUE."}],
+    corrected:`int max = temps[0];\nfor (int t : temps) if (t > max) max = t;\nreturn max;` }
+];
+
+// ============================================================================
+//  RENDER ENGINE
+// ============================================================================
+function render() {
+  renderTopbar();
+  const app = document.getElementById("app");
+  const footer = document.getElementById("examFooter");
+  app.className = "app-shell zoom-scope";
+  footer.classList.add("hidden");
+
+  if (view === "mcqSetup") renderMcqSetup(app);
+  else if (view === "mcqSession") renderMcqSession(app, footer);
+  else if (view === "mcqResults") renderMcqResults(app);
+  else if (view === "wtList") renderWtList(app);
+  else if (view === "wtView") renderWtView(app);
+  else if (view === "mockList") renderMockList(app);
+  else if (view === "mockExam") renderMockExam(app, footer);
+  else if (view === "mockFeedback") renderMockFeedback(app);
+  else if (view === "mistakeList") renderMistakeList(app);
+  else if (view === "mistakeView") renderMistakeView(app);
+}
+
+function renderTopbar() {
+  const showTimer = view === "mockExam" || (view === "mcqSession" && mcqMode === "quiz");
+  document.getElementById("topbar").innerHTML = `
+    <div class="topbar-left">
+      <span class="course-badge">AP CSA</span>
+      <div class="brand-title">Practice Studio</div>
+      <button class="nav-btn ${view==='mcqSetup'||view==='mcqSession'||view==='mcqResults'?'active':''}" onclick="navTo('mcqSetup')">MCQ Practice</button>
+      <button class="nav-btn ${view==='wtList'||view==='wtView'?'active':''}" onclick="navTo('wtList')">Walkthroughs</button>
+      <button class="nav-btn ${view==='mockList'||view==='mockExam'||view==='mockFeedback'?'active':''}" onclick="navTo('mockList')">Mock Exams</button>
+      <button class="nav-btn ${view==='mistakeList'||view==='mistakeView'?'active':''}" onclick="navTo('mistakeList')">Find the Mistake</button>
+    </div>
+    <div class="topbar-center">
+      ${showTimer ? `<div class="timer-box" id="timerBox">
+        <span id="timerReadout">${untimed?'Untimed':fmtTime(remainingSec)}</span>
+        <button class="nav-btn sm" id="pauseBtn" onclick="togglePause()">${timerPaused?'Resume':'Pause'}</button>
+        <button class="nav-btn sm" onclick="toggleHideTimer()">${timerHidden?'Show':'Hide'}</button>
+        <button class="nav-btn sm" onclick="toggleUntimed()">${untimed?'Timed':'Untimed'}</button>
+      </div>` : ''}
+    </div>
+    <div class="topbar-right">
+      <button class="nav-btn ref-btn" onclick="openQuickRef()">Java Quick Reference</button>
+      <button class="nav-btn sm" onclick="adjustZoom(-0.08)">A-</button>
+      <button class="nav-btn sm" onclick="adjustZoom(0.08)">A+</button>
+    </div>`;
+}
+
+// ============================================================================
+//  MCQ PRACTICE MODE (CODE.ORG OBJECTS-FIRST UNITS 1–8)
+// ============================================================================
+function renderMcqSetup(el) {
+  const count = CSA_MCQS.filter(q => mcqSelectedUnits.includes(q.unit)).length;
+  const st = state.mcqStats || { answered: 0, correct: 0, byUnit: {} };
+  const pct = st.answered ? Math.round((st.correct / st.answered) * 100) : 0;
+
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>MCQ Practice — Code.org Objects-First Units 1–8</h2>
+      <span class="tag qtype">Lifetime Accuracy: ${st.correct}/${st.answered} (${pct}%)</span>
+    </div>
+    <div class="setup-panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+        <div>
+          <h3 style="margin:0;color:var(--header-bg)">1. Select Units (Updated AP CSA Exam — No Inheritance, Polymorphism, or Recursion)</h3>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn secondary sm" onclick="mcqSelectedUnits=[1,2,3,4,5,6,7,8];render();">Select All Units</button>
+          <button class="btn secondary sm" onclick="mcqSelectedUnits=[];render();">Clear</button>
+          <button class="btn secondary sm" onclick="mcqSelectedUnits=[1,2,3,4,5,6,7,8];mcqShuffle=true;startMcqSession();">Unit 9: Mixed AP Exam Prep</button>
+        </div>
+      </div>
+      <div class="unit-grid">
+        ${CSA_UNITS.map(u => {
+          const checked = mcqSelectedUnits.includes(u.id);
+          const uCount = CSA_MCQS.filter(q => q.unit === u.id).length;
+          return `<label class="unit-chip ${checked?'checked':''}">
+            <input type="checkbox" ${checked?'checked':''} onchange="toggleMcqUnit(${u.id})">
+            <div style="flex:1">
+              <div style="font-weight:700;color:var(--header-bg)">${esc(u.name)}</div>
+              <div class="unit-chip-sub">${esc(u.sub)}</div>
+            </div>
+            <span class="tag">${uCount} Qs</span>
+          </label>`;
+        }).join("")}
+      </div>
+
+      <h3 style="margin:18px 0 10px;color:var(--header-bg)">2. Mode &amp; Options</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:18px">
+        <label class="flag-label"><input type="radio" name="mmode" ${mcqMode==='practice'?'checked':''} onchange="mcqMode='practice';"> <strong>Practice Mode</strong> (Instant Feedback)</label>
+        <label class="flag-label"><input type="radio" name="mmode" ${mcqMode==='quiz'?'checked':''} onchange="mcqMode='quiz';"> <strong>Quiz / Timed Mode</strong> (End-of-Quiz Unit Breakdown)</label>
+        <label class="flag-label"><input type="checkbox" ${mcqShuffle?'checked':''} onchange="mcqShuffle=this.checked;"> Shuffle Questions</label>
+        <label class="flag-label"><input type="checkbox" ${untimed?'checked':''} onchange="untimed=this.checked;"> Untimed</label>
+      </div>
+      <button class="btn" ${count===0?'disabled':''} onclick="startMcqSession()">Start MCQ Session (${count} Question${count===1?'':'s'}) →</button>
+    </div>`;
+}
+
+function toggleMcqUnit(uid) {
+  if (mcqSelectedUnits.includes(uid)) mcqSelectedUnits = mcqSelectedUnits.filter(x => x !== uid);
+  else mcqSelectedUnits.push(uid);
+  render();
+}
+function startMcqSession(customList) {
+  let pool = customList ? [...customList] : CSA_MCQS.filter(q => mcqSelectedUnits.includes(q.unit));
+  if (mcqShuffle) {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+  }
+  mcqQueue = pool;
+  mcqIdx = 0;
+  mcqAnswers = {};
+  mcqChecked = {};
+  mcqEliminated = {};
+  mcqFlags = {};
+  view = "mcqSession";
+  if (mcqMode === "quiz") startTimer(Math.max(120, pool.length * 90), () => finishMcqQuiz(true));
+  render();
+}
+
+function renderMcqSession(el, footer) {
+  const q = mcqQueue[mcqIdx];
+  const uObj = CSA_UNITS.find(u => u.id === q.unit);
+  const picked = mcqAnswers[q.id];
+  const isChecked = !!mcqChecked[q.id];
+  const elimMap = mcqEliminated[q.id] || {};
+  const letters = ["A", "B", "C", "D"];
+
+  footer.classList.remove("hidden");
+  el.innerHTML = `
+    <div class="feedback-card" style="max-width:960px;margin:0 auto">
+      <div class="q-meta">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="q-num-badge">Question ${mcqIdx + 1} of ${mcqQueue.length}</span>
+          <span class="tag qtype">${esc(uObj ? uObj.name : "Unit " + q.unit)}</span>
+          <span class="tag">${mcqMode === 'practice' ? 'Practice Mode' : 'Quiz Mode'}</span>
+        </div>
+        <label class="flag-label"><input type="checkbox" ${mcqFlags[q.id]?'checked':''} onchange="mcqFlags['${q.id}']=this.checked;render();"> Mark for Review</label>
+      </div>
+      <p style="font-size:1.03em;font-weight:600;margin:8px 0 12px">${esc(q.q)}</p>
+      ${q.code ? codeCard("Java Code", q.code, "JAVA") : ""}
+      <div style="margin-top:14px">
+        ${q.choices.map((c, idx) => {
+          const isSel = picked === idx;
+          const isElim = !!elimMap[idx];
+          let cls = isSel ? "selected" : "";
+          if (isElim && !isChecked) cls += " eliminated";
+          if (mcqMode === "practice" && isChecked) {
+            if (idx === q.ans) cls = "is-correct";
+            else if (isSel && idx !== q.ans) cls = "is-wrong";
+          }
+          return `<div class="mcq-choice-row">
+            <button class="mcq-choice ${cls}" ${isChecked?'disabled':''} onclick="selectMcqChoice('${q.id}',${idx})">
+              <span class="choice-letter">${letters[idx]}</span>
+              <span style="flex:1">${esc(c)}</span>
+            </button>
+            <button class="elim-btn ${isElim?'active':''}" title="Eliminate choice ${letters[idx]}" ${isChecked?'disabled':''} onclick="toggleElim('${q.id}',${idx})">${letters[idx]}</button>
+          </div>`;
+        }).join("")}
+      </div>
+      ${mcqMode === "practice" ? `
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          ${!isChecked ? `<button class="btn" ${picked===undefined?'disabled':''} onclick="checkMcqPractice('${q.id}')">Check Answer</button>` : `<span class="tag ${picked===q.ans?'done':'warn'}" style="font-size:0.85rem;padding:6px 12px">${picked===q.ans?'Correct!':'Incorrect — see explanation below'}</span>`}
+        </div>
+        ${isChecked ? `<div class="explain-box ${picked===q.ans?'good':'bad'}"><strong>Correct Answer: ${letters[q.ans]}</strong> — ${esc(q.exp)}</div>` : ""}
+      ` : ""}
+    </div>`;
+
+  footer.innerHTML = `
+    <div class="footer-group">
+      ${mcqQueue.map((it, i) => `<button class="nav-q-btn ${mcqAnswers[it.id]!==undefined?'answered':''} ${mcqFlags[it.id]?'flagged':''} ${i===mcqIdx?'current':''}" onclick="mcqIdx=${i};render();">${i+1}${mcqFlags[it.id]?'★':''}</button>`).join("")}
+    </div>
+    <div class="footer-group">
+      <button class="btn secondary sm" ${mcqIdx===0?'disabled':''} onclick="mcqIdx--;render();">Previous</button>
+      ${mcqIdx < mcqQueue.length - 1
+        ? `<button class="btn sm" onclick="mcqIdx++;render();">Next</button>`
+        : `<button class="btn success sm" onclick="finishMcqQuiz(false)">Finish &amp; View Results</button>`}
+    </div>`;
+}
+
+function selectMcqChoice(qid, idx) {
+  mcqAnswers[qid] = idx;
+  if (mcqEliminated[qid]) mcqEliminated[qid][idx] = false;
+  render();
+}
+function toggleElim(qid, idx) {
+  if (!mcqEliminated[qid]) mcqEliminated[qid] = {};
+  mcqEliminated[qid][idx] = !mcqEliminated[qid][idx];
+  render();
+}
+function checkMcqPractice(qid) {
+  if (mcqChecked[qid]) return;
+  mcqChecked[qid] = true;
+  const q = mcqQueue.find(x => x.id === qid);
+  const ok = mcqAnswers[qid] === q.ans;
+  state.mcqStats.answered++;
+  if (ok) state.mcqStats.correct++;
+  if (!state.mcqStats.byUnit[q.unit]) state.mcqStats.byUnit[q.unit] = { a: 0, c: 0 };
+  state.mcqStats.byUnit[q.unit].a++;
+  if (ok) state.mcqStats.byUnit[q.unit].c++;
+  saveState();
+  render();
+}
+function finishMcqQuiz(auto) {
+  const exec = () => {
+    stopTimer();
+    if (mcqMode === "quiz") {
+      mcqQueue.forEach(q => {
+        if (mcqAnswers[q.id] !== undefined) {
+          const ok = mcqAnswers[q.id] === q.ans;
+          state.mcqStats.answered++;
+          if (ok) state.mcqStats.correct++;
+          if (!state.mcqStats.byUnit[q.unit]) state.mcqStats.byUnit[q.unit] = { a: 0, c: 0 };
+          state.mcqStats.byUnit[q.unit].a++;
+          if (ok) state.mcqStats.byUnit[q.unit].c++;
+        }
+      });
+      saveState();
+    }
+    view = "mcqResults";
+    render();
+  };
+  if (auto) exec();
+  else showConfirm("Finish MCQ Session?", "Submit your answers and review the score breakdown by unit.", exec);
+}
+
+function renderMcqResults(el) {
+  let correct = 0;
+  const byUnit = {};
+  const missed = [];
+  const letters = ["A", "B", "C", "D"];
+  mcqQueue.forEach(q => {
+    if (!byUnit[q.unit]) byUnit[q.unit] = { c: 0, t: 0 };
+    byUnit[q.unit].t++;
+    if (mcqAnswers[q.id] === q.ans) { correct++; byUnit[q.unit].c++; }
+    else missed.push(q);
+  });
+  const pct = mcqQueue.length ? Math.round((correct / mcqQueue.length) * 100) : 0;
+
+  el.innerHTML = `
+    <div class="summary-banner">
+      <div><h2>MCQ Results &amp; Unit Breakdown</h2><p>${correct} of ${mcqQueue.length} correct (${pct}%)</p></div>
+      <div class="score-pill"><div class="big">${pct}%</div><div class="sub">${correct}/${mcqQueue.length} Correct</div></div>
+    </div>
+    <div class="feedback-card">
+      <h3 style="margin:0 0 12px;color:var(--header-bg)">Score by Unit</h3>
+      ${Object.keys(byUnit).sort((a,b)=>a-b).map(uid => {
+        const uObj = CSA_UNITS.find(u => u.id == uid);
+        const { c, t } = byUnit[uid];
+        const upct = Math.round((c / t) * 100);
+        return `<div class="unit-breakdown-bar">
+          <span style="font-weight:600;min-width:220px">${esc(uObj ? uObj.name : "Unit "+uid)}</span>
+          <div class="bar-track"><div class="bar-fill ${upct>=80?'high':upct<60?'low':''}" style="width:${upct}%"></div></div>
+          <strong>${c}/${t} (${upct}%)</strong>
+        </div>`;
+      }).join("")}
+      <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+        ${missed.length ? `<button class="btn" onclick="retryMissedMcqs()">Retry Missed Questions (${missed.length})</button>` : ""}
+        <button class="btn secondary" onclick="navTo('mcqSetup')">New Filtered Set</button>
+        <button class="btn secondary" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+    ${mcqQueue.map((q, idx) => {
+      const ok = mcqAnswers[q.id] === q.ans;
+      return `<div class="feedback-card">
+        <div class="q-meta"><span class="q-num-badge">Q${idx+1} · Unit ${q.unit}</span><span class="tag ${ok?'done':'warn'}">${ok?'Correct':'Missed'}</span></div>
+        <p style="font-weight:600">${esc(q.q)}</p>
+        ${q.code ? codeCard("Java Code", q.code, "JAVA") : ""}
+        <p style="font-size:0.88rem;margin:8px 0"><strong>Your choice:</strong> ${mcqAnswers[q.id]!==undefined ? letters[mcqAnswers[q.id]]+") "+esc(q.choices[mcqAnswers[q.id]]) : "(Unanswered)"} &nbsp;|&nbsp; <strong>Correct:</strong> ${letters[q.ans]}) ${esc(q.choices[q.ans])}</p>
+        <div class="explain-box ${ok?'good':'bad'}">${esc(q.exp)}</div>
+      </div>`;
+    }).join("")}`;
+}
+function retryMissedMcqs() {
+  const missed = mcqQueue.filter(q => mcqAnswers[q.id] !== q.ans);
+  if (missed.length) startMcqSession(missed);
+}
+
+// ============================================================================
+//  FRQ MODES: WALKTHROUGHS, MOCK EXAMS, FIND THE MISTAKE
+// ============================================================================
+function renderWtList(el) {
+  el.innerHTML = `<div class="section-header"><h2>8 Annotated FRQ Walkthroughs</h2></div>
+    <div class="cards-grid">${CSA_WALKTHROUGHS.map(w=>`<div class="item-card">
+      <div class="item-meta"><span class="tag qtype">${esc(w.qType)}</span>${state.wtDone[w.id]?'<span class="tag done">Viewed</span>':''}</div>
+      <h3>${esc(w.title)}</h3><p>${esc(w.focus)}</p>
+      <button class="btn sm" onclick="navTo('wtView','${w.id}')">Open Walkthrough</button>
+    </div>`).join("")}</div>`;
+}
+function renderWtView(el) {
+  const w = CSA_WALKTHROUGHS.find(x => x.id === activeId);
+  el.className = "app-shell split-shell zoom-scope";
+  el.innerHTML = `<div class="split-layout">
+    <div class="pane-left">
+      <div class="q-meta"><span class="q-num-badge">${esc(w.title)}</span><button class="btn secondary sm" onclick="navTo('wtList')">← All Walkthroughs</button></div>
+      <p>${w.prompt}</p>
+      ${codeCard("Starter Code", w.starter, "JAVA")}
+    </div>
+    <div class="pane-right">
+      <details class="callout trap" open><summary>Spot the Trap</summary><div class="callout-body">${esc(w.trap)}</div></details>
+      <details class="callout" open><summary>Step-by-Step Design</summary><div class="callout-body"><ol style="margin:0;padding-left:18px">${w.logic.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></div></details>
+      <details class="callout credit" open><summary>Canonical Full-Credit Java Solution</summary><div class="callout-body">${codeCard("Solution", w.solution, "JAVA")}</div></details>
+    </div>
+  </div>`;
+}
+function renderMockList(el) {
+  el.innerHTML = `<div class="section-header"><h2>Full 4-Question Mock Exams (90:00 each)</h2>
+    <label class="flag-label"><input type="checkbox" ${untimed?'checked':''} onchange="untimed=this.checked;"> Untimed Practice</label></div>
+    <div class="cards-grid">${CSA_MOCKS.map(ex=>{
+      const r = state.mockResults[ex.id];
+      return `<div class="item-card">
+        <div class="item-meta"><span class="tag qtype">Q1–Q4 · 90 min</span>${r?`<span class="tag done">Score: ${r.score}/${r.max}</span>`:''}</div>
+        <h3>${esc(ex.title)}</h3><p>${esc(ex.subtitle)}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" onclick="startMock('${ex.id}')">${r?'Retake Exam':'Start Mock Exam'}</button>
+          ${r?`<button class="btn secondary sm" onclick="navTo('mockFeedback','${ex.id}')">Feedback</button>`:''}
+        </div></div>`;
+    }).join("")}</div>`;
+}
+function startMock(id) {
+  activeId = id; activeQIdx = 0;
+  const ex = CSA_MOCKS.find(x => x.id === id);
+  if (!state.mockDrafts[id]) { state.mockDrafts[id] = { answers: ex.questions.map(()=>""), flags: ex.questions.map(()=>false) }; saveState(); }
+  startTimer(90 * 60, () => submitMock(true));
+  view = "mockExam"; render();
+}
+function renderMockExam(el, footer) {
+  const ex = CSA_MOCKS.find(x => x.id === activeId);
+  const q = ex.questions[activeQIdx];
+  const d = state.mockDrafts[ex.id];
+  el.className = "app-shell split-shell zoom-scope";
+  footer.classList.remove("hidden");
+  el.innerHTML = `<div class="split-layout">
+    <div class="pane-left">
+      <div class="q-meta"><span class="q-num-badge">${q.num}: ${esc(q.type)}</span>
+        <label class="flag-label"><input type="checkbox" ${d.flags[activeQIdx]?'checked':''} onchange="state.mockDrafts['${ex.id}'].flags[${activeQIdx}]=this.checked;saveState();render();"> Mark for Review</label>
+      </div>
+      <p>${q.prompt}</p>
+      ${codeCard("Given Code", q.given, "JAVA")}
+      <table class="ex-table"><tr><th>Example Input</th><th>Expected Output</th></tr>${q.examples.map(([i,o])=>`<tr><td><code>${esc(i)}</code></td><td>${esc(o)}</td></tr>`).join("")}</table>
+    </div>
+    <div class="pane-right">
+      <div class="editor-bar"><strong>Barebones Bluebook Java Editor (No Auto-Complete · Tab = 4 spaces)</strong><span>Auto-saved</span></div>
+      <textarea class="bluebook-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+        placeholder="// Write your Java code for ${q.num} here..."
+        onkeydown="handleTabKey(event, v => { state.mockDrafts['${ex.id}'].answers[${activeQIdx}]=v; saveState(); })"
+        oninput="state.mockDrafts['${ex.id}'].answers[${activeQIdx}]=this.value;saveState();">${esc(d.answers[activeQIdx])}</textarea>
+    </div>
+  </div>`;
+  footer.innerHTML = `<div class="footer-group">${ex.questions.map((it,i)=>`<button class="nav-q-btn ${d.answers[i].trim()?'answered':''} ${d.flags[i]?'flagged':''} ${i===activeQIdx?'current':''}" onclick="activeQIdx=${i};render();">${it.num}${d.flags[i]?'★':''}</button>`).join("")}</div>
+    <div class="footer-group">
+      <button class="btn secondary sm" ${activeQIdx===0?'disabled':''} onclick="activeQIdx--;render();">Previous</button>
+      ${activeQIdx<3?`<button class="btn sm" onclick="activeQIdx++;render();">Next</button>`:`<button class="btn success sm" onclick="submitMock(false)">Submit Mock Exam</button>`}
+    </div>`;
+}
+function submitMock(auto) {
+  const exec = () => {
+    stopTimer();
+    const ex = CSA_MOCKS.find(x => x.id === activeId);
+    const d = state.mockDrafts[activeId];
+    const checks = {}; let max = 0;
+    ex.questions.forEach((q, qi) => { max += q.rubric.length; q.rubric.forEach((_, ri) => checks[`${qi}_${ri}`] = false); });
+    state.mockResults[activeId] = { answers: [...d.answers], checks, score: 0, max, elapsed: elapsedSec };
+    saveState(); view = "mockFeedback"; render();
+  };
+  if (auto) exec(); else showConfirm("Submit Mock Exam?", "Proceed to rubric self-grading and canonical solution comparison.", exec);
+}
+function renderMockFeedback(el) {
+  const ex = CSA_MOCKS.find(x => x.id === activeId);
+  const res = state.mockResults[ex.id];
+  el.innerHTML = `<div class="summary-banner"><div><h2>${esc(ex.title)} — Feedback &amp; Self-Grading</h2><p>Time elapsed: ${fmtTime(res.elapsed)}</p></div>
+    <div class="score-pill"><div class="big" id="scBig">${res.score}/${res.max}</div><div class="sub">Self-Score</div></div></div>
+    <div class="penalty-callout">
+      <div><strong>No-Penalty Minor Typos:</strong> Missing semicolons, minor spelling slips, or missing braces when indentation is unambiguous are generally <em>not</em> penalized.</div>
+      <div><strong>1-Point Penalties:</strong> <code>.length</code> vs <code>.size()</code> confusion, out-of-bounds access, wrong return types, or mutating parameters illegally <em>do</em> lose points.</div>
+    </div>
+    ${ex.questions.map((q, qi)=>`<div class="feedback-card">
+      <div class="q-meta"><span class="q-num-badge">${q.num}: ${esc(q.type)}</span></div>
+      <div class="compare-box"><h5>Your Submitted Code</h5><pre style="margin:0;font-family:var(--font-mono);white-space:pre-wrap;font-size:0.84rem">${esc(res.answers[qi]||"// (No code entered)")}</pre></div>
+      <div class="compare-grid">
+        <div class="compare-box model"><h5>Canonical Solution</h5>${codeCard(q.num+" Solution", q.canonical, "JAVA")}</div>
+        <div class="compare-box nearmiss"><h5>Near-Miss Mistake</h5>${codeCard(q.num+" Flawed", q.nearmiss, "JAVA")}<p style="margin:6px 0 0;font-size:0.82rem"><strong>Why it loses credit:</strong> ${esc(q.whyMiss)}</p></div>
+      </div>
+      <div class="rubric-box">${q.rubric.map((r, ri)=>{const k=`${qi}_${ri}`;return `<label class="rubric-item"><input type="checkbox" ${res.checks[k]?'checked':''} onchange="toggleCheck('${ex.id}','${k}',this.checked)"><span>${esc(r)}</span></label>`;}).join("")}</div>
+    </div>`).join("")}
+    <div class="no-print" style="display:flex;gap:10px"><button class="btn" onclick="window.print()">Print / Save PDF</button><button class="btn secondary" onclick="navTo('mockList')">Back to Mock Exams</button></div>`;
+}
+function toggleCheck(id, k, val) {
+  const r = state.mockResults[id]; r.checks[k] = val;
+  r.score = Object.values(r.checks).filter(Boolean).length;
+  saveState();
+  const s = document.getElementById("scBig"); if (s) s.textContent = `${r.score}/${r.max}`;
+}
+function renderMistakeList(el) {
+  el.innerHTML = `<div class="section-header"><h2>8 Find the Mistake Challenges</h2></div>
+    <div class="cards-grid">${CSA_MISTAKES.map(m=>`<div class="item-card">
+      <div class="item-meta"><span class="tag qtype">${esc(m.type)}</span>${state.mistakesDone[m.id]?'<span class="tag done">Completed</span>':''}</div>
+      <h3>${esc(m.title)}</h3><p>${esc(m.prompt)}</p>
+      <button class="btn sm" onclick="navTo('mistakeView','${m.id}')">${state.mistakesDone[m.id]?'Review':'Inspect Code'}</button>
+    </div>`).join("")}</div>`;
+}
+function renderMistakeView(el) {
+  const m = CSA_MISTAKES.find(x => x.id === activeId);
+  el.innerHTML = `<div class="feedback-card" style="max-width:920px;margin:0 auto">
+    <div class="q-meta"><span class="q-num-badge">${esc(m.title)}</span><span class="tag qtype">${esc(m.type)}</span></div>
+    <p style="font-weight:600">${esc(m.prompt)}</p>
+    ${codeCard("Flawed Java Solution", m.code, "JAVA")}
+    <p style="font-weight:600;margin:14px 0 8px">Select ALL AP Reader deductions:</p>
+    ${m.options.map(o=>{const p=!!mistakePicks[o.id];let c="";if(mistakeChecked) c=o.isMistake?(p?"correct-pick":"missed-pick"):(p?"wrong-pick":"");return `<label class="mistake-opt ${c}"><input type="checkbox" ${p?'checked':''} ${mistakeChecked?'disabled':''} onchange="mistakePicks['${o.id}']=this.checked;"><div><div style="font-weight:600">${esc(o.text)}</div>${mistakeChecked?`<div style="font-size:0.82rem;margin-top:4px;color:var(--text-muted)">${esc(o.why)}</div>`:''}</div></label>`;}).join("")}
+    <div style="display:flex;gap:10px;margin-top:12px">
+      ${!mistakeChecked?`<button class="btn" onclick="mistakeChecked=true;state.mistakesDone['${m.id}']=true;saveState();render();">Check Answer</button>`:`<button class="btn secondary" onclick="navTo('mistakeView','${m.id}')">Retry</button>`}
+      <button class="btn secondary" onclick="navTo('mistakeList')">All Mistakes</button>
+    </div>
+    ${mistakeChecked?`<div class="compare-box model" style="margin-top:14px"><h5>Corrected Full-Credit Code</h5>${codeCard("Fixed Java", m.corrected, "JAVA")}</div>`:''}
+  </div>`;
+}
+
+render();
+</script>
+</body>
+</html>
