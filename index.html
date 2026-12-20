@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP CS FRQ Practice Hub — Bluebook Simulator</title>
+<style>
+  :root {
+    --navy: #123052;
+    --navy-light: #1e426d;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-soft: #eff6ff;
+    --bg: #F4F6F9;
+    --surface: #ffffff;
+    --surface-alt: #eef2f6;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --success: #15803d;
+    --success-bg: #f0fdf4;
+    --success-border: #86efac;
+    --warning: #b45309;
+    --warning-bg: #fffbeb;
+    --warning-border: #fcd34d;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: #fca5a5;
+    --code-bg: #0f172a;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.16);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --zoom: 1;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  button, input, textarea, select { font-family: inherit; }
+
+  /* Persistent Bluebook Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--navy);
+    color: #fff;
+    min-height: 60px;
+    padding: 6px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+  }
+  .topbar-left, .topbar-center, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand-title {
+    font-weight: 700;
+    font-size: 0.96rem;
+    white-space: nowrap;
+  }
+  .mode-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: rgba(255,255,255,0.14);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .nav-btn {
+    background: transparent;
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.24);
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.45); }
+  .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nav-btn.ref-btn { background: #1e40af; border-color: #60a5fa; color: #fff; }
+  .nav-btn.sm { padding: 4px 8px; font-size: 0.75rem; }
+
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--navy-light);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .timer-box.low { background: #7f1d1d; border-color: #ef4444; }
+
+  .zoom-scope { font-size: calc(1rem * var(--zoom)); }
+
+  .app-shell {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 20px 92px;
+  }
+  .app-shell.split-shell {
+    max-width: 100%;
+    padding: 0 0 74px;
+  }
+
+  /* Hub Landing Screen */
+  .hub-hero {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 14px;
+    padding: 28px 30px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+  }
+  .hub-hero h1 { margin: 0 0 8px; font-size: 1.75rem; color: var(--navy); letter-spacing: -0.02em; }
+  .hub-hero p { margin: 0; color: var(--text-muted); max-width: 780px; font-size: 0.96rem; }
+
+  .course-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .course-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 26px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  }
+  .course-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
+  .course-card h2 { margin: 0 0 8px; font-size: 1.35rem; color: var(--navy); }
+  .course-card p { margin: 0 0 16px; color: var(--text-muted); font-size: 0.92rem; }
+  .feature-list { margin: 0 0 18px; padding-left: 18px; font-size: 0.88rem; color: var(--text); flex: 1; }
+  .feature-list li { margin-bottom: 5px; }
+
+  .progress-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .stat-chip {
+    background: var(--surface-alt);
+    border: 1px solid var(--border-light);
+    border-radius: 9px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .stat-chip .num { font-size: 1.12rem; font-weight: 800; color: var(--navy); }
+  .stat-chip .lbl { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* Generic Cards & Buttons */
+  .badge {
+    align-self: flex-start;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+  }
+  .badge.blue { background: #dbeafe; color: #1e40af; }
+  .badge.green { background: #dcfce7; color: #166534; }
+  .badge.amber { background: #fef3c7; color: #92400e; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.secondary { background: var(--surface); color: var(--navy); border: 1px solid var(--border); }
+  .btn.secondary:hover { background: var(--surface-alt); }
+  .btn.success { background: var(--success); border-color: var(--success); }
+  .btn.danger { background: var(--danger); border-color: var(--danger); }
+  .btn.sm { padding: 6px 11px; font-size: 0.8rem; }
+
+  .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .section-header h2 { margin: 0; font-size: 1.3rem; color: var(--navy); }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+  }
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .item-card h3 { margin: 0; font-size: 1.02rem; color: var(--navy); }
+  .item-card p { margin: 0; font-size: 0.85rem; color: var(--text-muted); flex: 1; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 700; }
+  .tag {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-light);
+  }
+  .tag.done { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .tag.warn { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .tag.qtype { background: var(--accent-soft); color: #1e40af; border-color: #bfdbfe; }
+
+  /* Split-Screen Workspace */
+  .split-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    min-height: calc(100vh - 134px);
+  }
+  .pane-left {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 24px;
+    overflow-y: auto;
+  }
+  .pane-right {
+    background: var(--bg);
+    padding: 20px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 960px) {
+    .split-layout { grid-template-columns: 1fr; }
+    .pane-left { border-right: none; border-bottom: 2px solid var(--border); }
+  }
+
+  /* Code Blocks with Line Numbers & Lightweight Syntax Highlighting */
+  .code-card {
+    background: var(--code-bg);
+    color: #e2e8f0;
+    border-radius: 9px;
+    overflow: hidden;
+    border: 1px solid #1e293b;
+    margin: 12px 0;
+  }
+  .code-head {
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-body {
+    overflow-x: auto;
+    padding: 10px 0;
+    font-family: var(--font-mono);
+    font-size: 0.83em;
+    line-height: 1.5;
+  }
+  .code-line {
+    display: flex;
+    padding: 0 12px;
+    white-space: pre;
+  }
+  .ln {
+    min-width: 28px;
+    padding-right: 12px;
+    color: #64748b;
+    text-align: right;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .tok-kw { color: #93c5fd; font-weight: 600; }
+  .tok-type { color: #67e8f9; }
+  .tok-str { color: #86efac; }
+  .tok-num { color: #fcd34d; }
+  .tok-cmt { color: #94a3b8; font-style: italic; }
+
+  /* Response Textareas */
+  .csp-textarea {
+    width: 100%;
+    min-height: 220px;
+    flex: 1;
+    padding: 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--font-sans);
+    font-size: 0.94em;
+    line-height: 1.55;
+    background: #fff;
+    color: var(--text);
+    resize: vertical;
+  }
+  .csp-textarea:focus, .bluebook-editor:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(29,78,216,0.16);
+  }
+  /* Strictly Barebones Bluebook Java Editor */
+  .bluebook-editor {
+    width: 100%;
+    min-height: 360px;
+    flex: 1;
+    background: #ffffff;
+    color: #000000;
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    line-height: 1.5;
+    padding: 14px;
+    border: 1.5px solid #64748b;
+    border-radius: 6px;
+    resize: vertical;
+    tab-size: 4;
+  }
+  .editor-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Question Meta */
+  .q-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .q-num-badge {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .flag-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Tables */
+  .ex-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84em;
+    margin: 10px 0;
+  }
+  .ex-table th, .ex-table td {
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    text-align: left;
+  }
+  .ex-table th { background: var(--surface-alt); color: var(--navy); font-weight: 700; }
+  .ex-table code { font-family: var(--font-mono); font-size: 0.92em; }
+
+  /* Collapsible Walkthrough Annotations */
+  details.callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  details.callout summary {
+    padding: 11px 14px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--navy);
+    background: var(--surface-alt);
+    cursor: pointer;
+    user-select: none;
+  }
+  details.callout .callout-body {
+    padding: 12px 15px;
+    font-size: 0.9em;
+    border-top: 1px solid var(--border-light);
+  }
+  details.callout.trap summary { background: var(--warning-bg); color: var(--warning); }
+  details.callout.credit summary { background: var(--success-bg); color: var(--success); }
+
+  /* Bottom Exam Footer */
+  .exam-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 66px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 45;
+    box-shadow: 0 -2px 12px rgba(15,23,42,0.06);
+  }
+  .footer-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nav-q-btn {
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .nav-q-btn.answered { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+  .nav-q-btn.flagged { box-shadow: inset 0 0 0 2px var(--warning); }
+  .nav-q-btn.current { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Feedback & Self-Grading */
+  .summary-banner {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 14px;
+    padding: 22px 26px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .summary-banner h2 { margin: 0 0 6px; font-size: 1.4rem; }
+  .summary-banner p { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
+  .score-pill {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.24);
+    padding: 10px 18px;
+    border-radius: 12px;
+    text-align: center;
+    min-width: 145px;
+  }
+  .score-pill .big { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+  .score-pill .sub { font-size: 0.72rem; color: #cbd5e1; text-transform: uppercase; }
+
+  .feedback-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 14px;
+    margin: 12px 0;
+  }
+  .compare-box {
+    border-radius: 9px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-light);
+    background: var(--surface-alt);
+    font-size: 0.88rem;
+  }
+  .compare-box.model { background: var(--success-bg); border-color: var(--success-border); }
+  .compare-box.nearmiss { background: var(--danger-bg); border-color: var(--danger-border); }
+  .compare-box h5 { margin: 0 0 6px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .compare-box.model h5 { color: var(--success); }
+  .compare-box.nearmiss h5 { color: var(--danger); }
+
+  .rubric-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 15px;
+    margin-top: 12px;
+  }
+  .rubric-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .rubric-item:last-child { border-bottom: none; }
+  .rubric-item input { margin-top: 3px; width: 16px; height: 16px; }
+
+  .penalty-callout {
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 0.86rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  /* Find the Mistake */
+  .mistake-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .mistake-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mistake-opt.correct-pick { border-color: var(--success); background: var(--success-bg); }
+  .mistake-opt.wrong-pick { border-color: var(--danger); background: var(--danger-bg); }
+  .mistake-opt.missed-pick { border-color: var(--warning); background: var(--warning-bg); }
+
+  /* Modals */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.44);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: var(--surface);
+    border-radius: 14px;
+    max-width: 800px;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 22px 26px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .modal-head h3 { margin: 0; color: var(--navy); font-size: 1.15rem; }
+
+  .hidden { display: none !important; }
+  .muted { color: var(--text-muted); }
+
+  /* Print-to-PDF Styling */
+  @media print {
+    .topbar, .exam-footer, .no-print { display: none !important; }
+    body { background: #fff; }
+    .app-shell { padding: 0; }
+    .feedback-card, .summary-banner, .penalty-callout { box-shadow: none; break-inside: avoid; border: 1px solid #cbd5e1; }
+    .summary-banner { background: #f1f5f9 !important; color: #0f172a !important; }
+    .summary-banner p, .score-pill .sub { color: #334155 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+<main class="app-shell zoom-scope" id="app"></main>
+<footer class="exam-footer hidden" id="examFooter"></footer>
+<div id="modalRoot"></div>
+
+<script>
+// ============================================================================
+//  GLOBAL NAVIGATION & PERSISTENCE (SEPARATE KEYS FOR AP CSP & AP CSA)
+// ============================================================================
+const CSP_KEY = "ap_csp_studio_v1";
+const CSA_KEY = "ap_csa_studio_v1";
+
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function saveJSON(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+let cspState = loadJSON(CSP_KEY, { wtDone: {}, examDrafts: {}, examResults: {}, mistakesDone: {} });
+let csaState = loadJSON(CSA_KEY, { wtDone: {}, mockDrafts: {}, mockResults: {}, mistakesDone: {} });
+
+let course = "hub"; // hub | csp | csa
+let view = "home";
+let activeId = null;
+let activeQIdx = 0;
+let zoomLevel = 1;
+let showFullCtx = false;
+
+// Timer state
+let timerInt = null;
+let timerPaused = false;
+let timerHidden = false;
+let untimed = false;
+let remainingSec = 3600;
+let elapsedSec = 0;
+
+// Mistake challenge scratch state
+let mistakePicks = {};
+let mistakeChecked = false;
+
+function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+function fmtTime(sec) {
+  const s = Math.max(0, sec);
+  return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+}
+function startTimer(sec) {
+  stopTimer();
+  remainingSec = sec;
+  elapsedSec = 0;
+  timerPaused = false;
+  timerInt = setInterval(() => {
+    if (timerPaused) return;
+    elapsedSec++;
+    if (!untimed) {
+      remainingSec = Math.max(0, remainingSec - 1);
+      updateTimerUI();
+      if (remainingSec === 0) {
+        stopTimer();
+        if (course === "csp") submitCspExam(true);
+        else if (course === "csa") submitCsaMock(true);
+      }
+    }
+  }, 1000);
+}
+function updateTimerUI() {
+  const t = document.getElementById("timerReadout");
+  const b = document.getElementById("timerBox");
+  const p = document.getElementById("pauseBtn");
+  if (!t || !b) return;
+  if (untimed) { t.textContent = "Untimed"; b.classList.remove("low"); }
+  else if (timerHidden) { t.textContent = "••:••"; b.classList.remove("low"); }
+  else { t.textContent = fmtTime(remainingSec); b.classList.toggle("low", remainingSec <= 300); }
+  if (p) p.textContent = timerPaused ? "Resume" : "Pause";
+}
+function togglePause() { timerPaused = !timerPaused; updateTimerUI(); }
+function toggleHideTimer() { timerHidden = !timerHidden; updateTimerUI(); }
+function toggleUntimed() { untimed = !untimed; updateTimerUI(); }
+function adjustZoom(delta) {
+  zoomLevel = Math.min(1.28, Math.max(0.84, +(zoomLevel + delta).toFixed(2)));
+  document.documentElement.style.setProperty("--zoom", zoomLevel);
+}
+
+// Utilities
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function wordCount(s) { return (s || "").trim() ? s.trim().split(/\s+/).length : 0; }
+function highlightCode(code, lang) {
+  let s = esc(code);
+  const strs = [];
+  s = s.replace(/(&quot;|"[^"]*"|'[^']*')/g, m => { strs.push(`<span class="tok-str">${m}</span>`); return `___STR_${strs.length-1}___`; });
+  s = s.replace(/(\/\*[\s\S]*?\*\/|\/\/.*)/g, '<span class="tok-cmt">$1</span>');
+  if (lang === "js") {
+    s = s.replace(/\b(var|let|const|function|for|while|if|else|return|true|false|onEvent|appendItem|removeItem|setText|getText|getNumber|console)\b/g, '<span class="tok-kw">$1</span>');
+  } else {
+    s = s.replace(/\b(public|private|class|for|if|else|return|new|void|int|double|boolean|true|false|null)\b/g, '<span class="tok-kw">$1</span>');
+    s = s.replace(/\b(String|ArrayList|Integer|Double|Math|Object|Task|DayReading)\b/g, '<span class="tok-type">$1</span>');
+  }
+  s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+  s = s.replace(/___STR_(\d+)___/g, (_, i) => strs[i]);
+  return s;
+}
+function codeCard(title, code, lang, badgeText) {
+  const lines = highlightCode(code, lang).split("\n").map((ln, idx) =>
+    `<div class="code-line"><span class="ln">${idx+1}</span><span>${ln || " "}</span></div>`
+  ).join("");
+  return `<div class="code-card"><div class="code-head"><span>${esc(title)}</span><span>${esc(badgeText || lang.toUpperCase())}</span></div><div class="code-body">${lines}</div></div>`;
+}
+function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
+function showConfirm(title, body, onOk) {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card" style="max-width:480px">
+        <div class="modal-head"><h3>${esc(title)}</h3><button class="btn secondary sm" onclick="closeModal()">✕</button></div>
+        <p class="muted" style="margin:0 0 18px">${esc(body)}</p>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button class="btn secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn danger" id="confirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("confirmOkBtn").onclick = () => { closeModal(); onOk(); };
+}
+
+function openQuickRef() {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card">
+        <div class="modal-head"><h3>AP CSA Java Quick Reference</h3><button class="btn secondary sm" onclick="closeModal()">Close</button></div>
+        <div style="background:var(--accent-soft);border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:0.86rem;margin-bottom:14px">
+          <strong>Length Quick Check:</strong>
+          1D/2D Array: <code>arr.length</code> (no parens) &nbsp;|&nbsp;
+          String: <code>str.length()</code> &nbsp;|&nbsp;
+          ArrayList: <code>list.size()</code>
+        </div>
+        <table class="ex-table">
+          <tr><th style="width:26%">Class / Constant</th><th>Method / Description</th></tr>
+          <tr><td><strong>String</strong></td><td><code>int length()</code>, <code>String substring(int from, int to)</code>, <code>String substring(int from)</code>, <code>int indexOf(String str)</code>, <code>boolean equals(String other)</code>, <code>int compareTo(String other)</code></td></tr>
+          <tr><td><strong>Integer</strong></td><td><code>Integer.MIN_VALUE</code>, <code>Integer.MAX_VALUE</code>, <code>Integer(int value)</code>, <code>int intValue()</code></td></tr>
+          <tr><td><strong>Double</strong></td><td><code>Double(double value)</code>, <code>double doubleValue()</code></td></tr>
+          <tr><td><strong>Math</strong></td><td><code>int abs(int x)</code>, <code>double abs(double x)</code>, <code>double pow(double base, double exp)</code>, <code>double sqrt(double x)</code>, <code>double random()</code> (returns [0.0, 1.0))</td></tr>
+          <tr><td><strong>ArrayList&lt;E&gt;</strong></td><td><code>int size()</code>, <code>boolean add(E obj)</code>, <code>void add(int index, E obj)</code>, <code>E get(int index)</code>, <code>E set(int index, E obj)</code>, <code>E remove(int index)</code></td></tr>
+          <tr><td><strong>Object</strong></td><td><code>boolean equals(Object other)</code>, <code>String toString()</code></td></tr>
+        </table>
+      </div>
+    </div>`;
+}
+
+function handleTabKey(e, saveFn) {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const ta = e.target;
+    const s = ta.selectionStart, end = ta.selectionEnd;
+    ta.value = ta.value.substring(0, s) + "    " + ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = s + 4;
+    if (saveFn) saveFn(ta.value);
+  }
+}
+
+function switchCourse(target) {
+  stopTimer();
+  course = target;
+  view = "home";
+  activeId = null;
+  activeQIdx = 0;
+  showFullCtx = false;
+  render();
+}
+function navTo(targetView, id) {
+  stopTimer();
+  view = targetView;
+  if (id !== undefined) activeId = id;
+  showFullCtx = false;
+  if (course === "csp" && targetView === "wtView") { cspState.wtDone[activeId] = true; saveJSON(CSP_KEY, cspState); }
+  if (course === "csa" && targetView === "wtView") { csaState.wtDone[activeId] = true; saveJSON(CSA_KEY, csaState); }
+  if (targetView === "mistakeView") { mistakePicks = {}; mistakeChecked = false; }
+  render();
+}
+
+// ============================================================================
+//  AP CSP DATA (JAVASCRIPT / APP LAB STYLE)
+// ============================================================================
+const CSP_WALKTHROUGHS = [
+  {
+    id: "cspw1",
+    title: "Daily Step Goal Tracker",
+    category: "Program Design, Function & Purpose",
+    summary: "Stores daily steps in a list and counts how many days met the user's goal.",
+    listCode: `var stepsList = [6500, 10200, 8400, 12100, 9500];\nonEvent("addBtn", "click", function() {\n  var newSteps = getNumber("stepsInput");\n  appendItem(stepsList, newSteps);\n  setText("outLabel", countGoalDays(stepsList, 10000));\n});`,
+    procCode: `function countGoalDays(list, goal) {\n  var count = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] >= goal) {\n      count = count + 1;\n    }\n  }\n  return count;\n}`,
+    fullCtx: `// Screen elements: stepsInput, addBtn, outLabel\nvar stepsList = [6500, 10200, 8400, 12100, 9500];\nonEvent("addBtn", "click", function() {\n  var newSteps = getNumber("stepsInput");\n  appendItem(stepsList, newSteps);\n  setText("outLabel", countGoalDays(stepsList, 10000));\n});\nfunction countGoalDays(list, goal) {\n  var count = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] >= goal) {\n      count = count + 1;\n    }\n  }\n  return count;\n}`,
+    callouts: [
+      ["List (Data Abstraction)", "stepsList holds numeric daily step totals so the program can process any number of days without separate variables."],
+      ["Procedure + Parameters", "countGoalDays(list, goal) takes a list and threshold goal, keeping logic reusable."],
+      ["Iteration & Selection", "for loop visits every index 0..list.length-1; if (list[i] >= goal) increments count."]
+    ],
+    modelPrompt: "Explain how the list stepsList manages complexity in this program.",
+    modelAns: "Without stepsList, the program would need a separate variable for every single day's steps (day1, day2, etc.) and separate if statements to check each one. Storing all step counts in stepsList lets the countGoalDays procedure traverse any number of days using a single loop, making the code shorter and easier to update."
+  },
+  {
+    id: "cspw2",
+    title: "Cafeteria Menu Filter",
+    category: "Algorithm Development",
+    summary: "Filters menu items by category using a loop and conditional check.",
+    listCode: `var items = ["Salad", "Burger", "Fruit Cup", "Pasta"];\nvar types = ["veg", "meat", "veg", "veg"];\nonEvent("filterBtn", "click", function() {\n  var choice = getText("typeDrop");\n  setText("menuOut", getItemsByType(choice));\n});`,
+    procCode: `function getItemsByType(targetType) {\n  var result = "";\n  for (var i = 0; i < items.length; i++) {\n    if (types[i] == targetType) {\n      result = result + items[i] + "\\n";\n    }\n  }\n  return result;\n}`,
+    fullCtx: `var items = ["Salad", "Burger", "Fruit Cup", "Pasta"];\nvar types = ["veg", "meat", "veg", "veg"];\nonEvent("filterBtn", "click", function() {\n  var choice = getText("typeDrop");\n  setText("menuOut", getItemsByType(choice));\n});\nfunction getItemsByType(targetType) {\n  var result = "";\n  for (var i = 0; i < items.length; i++) {\n    if (types[i] == targetType) {\n      result = result + items[i] + "\\n";\n    }\n  }\n  return result;\n}`,
+    callouts: [
+      ["Parallel Lists", "items[i] and types[i] share the same index i to connect each dish with its category."],
+      ["Sequencing, Selection, Iteration", "Inside the for loop, the if checks types[i] == targetType before appending items[i]."]
+    ],
+    modelPrompt: "Trace two calls to getItemsByType that cause different segments of code to execute.",
+    modelAns: "Calling getItemsByType(\"veg\") causes the if condition (types[i] == targetType) to evaluate to true on indices 0, 2, and 3, appending Salad, Fruit Cup, and Pasta to result. Calling getItemsByType(\"dessert\") causes the condition to evaluate to false for every index, so result remains an empty string."
+  },
+  {
+    id: "cspw3",
+    title: "Quiz Score Grader",
+    category: "Errors and Testing",
+    summary: "Calculates percentage score and assigns a letter grade.",
+    listCode: `var scores = [88, 92, 75, 100];\nonEvent("calcBtn", "click", function() {\n  var s = getNumber("scoreIn");\n  appendItem(scores, s);\n  setText("gradeOut", letterGrade(s));\n});`,
+    procCode: `function letterGrade(score) {\n  if (score >= 90) {\n    return "A";\n  } else if (score >= 80) {\n    return "B";\n  } else {\n    return "C or below";\n  }\n}`,
+    fullCtx: `var scores = [88, 92, 75, 100];\nonEvent("calcBtn", "click", function() {\n  var s = getNumber("scoreIn");\n  appendItem(scores, s);\n  setText("gradeOut", letterGrade(s));\n});\nfunction letterGrade(score) {\n  if (score >= 90) return "A";\n  else if (score >= 80) return "B";\n  else return "C or below";\n}`,
+    callouts: [
+      ["Boundary Testing", "Good test cases check exact boundaries like 90, 80, and 79."],
+      ["Return Value", "The procedure returns a string that is displayed in gradeOut."]
+    ],
+    modelPrompt: "Identify a test case that checks the boundary between B and C or below, and state the expected output.",
+    modelAns: "Passing score = 80 checks the boundary: score >= 90 is false, score >= 80 is true, so it returns \"B\". Passing score = 79 fails both conditions and returns \"C or below\"."
+  },
+  {
+    id: "cspw4",
+    title: "Password Strength Checker",
+    category: "Data & Procedural Abstraction",
+    summary: "Stores banned passwords in a list and validates user input.",
+    listCode: `var banned = ["1234", "password", "qwerty"];\nonEvent("checkBtn", "click", function() {\n  var pw = getText("pwInput");\n  setText("status", checkPassword(pw));\n});`,
+    procCode: `function checkPassword(pw) {\n  if (pw.length < 8) {\n    return "Too short";\n  }\n  for (var i = 0; i < banned.length; i++) {\n    if (banned[i] == pw) {\n      return "Common password";\n    }\n  }\n  return "Strong";\n}`,
+    fullCtx: `var banned = ["1234", "password", "qwerty"];\nonEvent("checkBtn", "click", function() {\n  var pw = getText("pwInput");\n  setText("status", checkPassword(pw));\n});\nfunction checkPassword(pw) {\n  if (pw.length < 8) return "Too short";\n  for (var i = 0; i < banned.length; i++) {\n    if (banned[i] == pw) return "Common password";\n  }\n  return "Strong";\n}`,
+    callouts: [
+      ["Early Return", "Returning inside the loop immediately stops checking once a banned match is found."],
+      ["List Data", "banned stores disallowed strings so new passwords can be added without changing checkPassword."]
+    ],
+    modelPrompt: "Explain what happens if pw is \"password\" (8 characters).",
+    modelAns: "First, pw.length < 8 evaluates to false because \"password\" has 8 characters. The loop then checks banned[0] (false) and banned[1] (true, matches \"password\"), immediately returning \"Common password\"."
+  },
+  {
+    id: "cspw5",
+    title: "Expense Total & Budget Alert",
+    category: "Algorithm Development",
+    summary: "Adds expenses to a list and warns the user when over budget.",
+    listCode: `var expenses = [12, 25, 8];\nonEvent("saveBtn", "click", function() {\n  appendItem(expenses, getNumber("costIn"));\n  setText("alertOut", checkBudget(expenses, 50));\n});`,
+    procCode: `function checkBudget(list, limit) {\n  var total = 0;\n  for (var i = 0; i < list.length; i++) {\n    total = total + list[i];\n  }\n  if (total > limit) {\n    return "Over budget: $" + total;\n  }\n  return "Under budget: $" + total;\n}`,
+    fullCtx: `var expenses = [12, 25, 8];\nonEvent("saveBtn", "click", function() {\n  appendItem(expenses, getNumber("costIn"));\n  setText("alertOut", checkBudget(expenses, 50));\n});\nfunction checkBudget(list, limit) {\n  var total = 0;\n  for (var i = 0; i < list.length; i++) {\n    total = total + list[i];\n  }\n  if (total > limit) return "Over budget: $" + total;\n  return "Under budget: $" + total;\n}`,
+    callouts: [
+      ["Accumulator Pattern", "total starts at 0 and adds list[i] on each loop iteration."],
+      ["Effect on Program Functionality", "Returns a user-facing budget message displayed on screen."]
+    ],
+    modelPrompt: "Describe how the user interacts with the program and what output is produced.",
+    modelAns: "The user enters a numeric expense into costIn and clicks saveBtn. The app appends that number to expenses, calls checkBudget(expenses, 50), and updates alertOut with either \"Over budget: $...\" or \"Under budget: $...\"."
+  }
+];
+
+function makeCspExam(id, title, purpose, listName, procName, listCode, procCode, modelQ1, nearQ1, modelQ2, nearQ2, modelQ3, nearQ3) {
+  return {
+    id, title, purpose, listCode, procCode,
+    fullCtx: `// Full App Lab Program Context: ${title}\n${listCode}\n\n${procCode}`,
+    questions: [
+      {
+        cat: "Program Design, Function & Purpose",
+        prompt: `Describe the overall purpose of the ${title} app and explain how the user interacts with it to produce an output.`,
+        model: modelQ1, near: nearQ1,
+        whyNear: "Too vague—does not identify the specific UI input, list update, or resulting screen output.",
+        rubric: ["States the overall problem/goal the app solves.", "Identifies a concrete user input (button/field) and the resulting output displayed."]
+      },
+      {
+        cat: "Data Abstraction (List)",
+        prompt: `Explain how the list ${listName} manages complexity in this program compared to using individual variables.`,
+        model: modelQ2, near: nearQ2,
+        whyNear: "Describes what a list is generically without tying it to how this specific app stores/loops over data.",
+        rubric: [`Names the list (${listName}) and what data it holds.`, "Explains why removing the list would require separate variables and repetitive code."]
+      },
+      {
+        cat: "Algorithm & Errors/Testing",
+        prompt: `Describe a specific call to ${procName} and explain what happens step-by-step inside its loop/selection.`,
+        model: modelQ3, near: nearQ3,
+        whyNear: "Gives a result without tracing the condition or specifying an actual parameter value.",
+        rubric: [`Provides valid input argument(s) for ${procName}.`, "Accurately traces the condition outcome and final returned value."]
+      }
+    ]
+  };
+}
+
+const CSP_EXAMS = [
+  makeCspExam("cspe1","Book Reading Log","Logs pages read and counts long sessions","pages","countLong",
+    `var pages = [20, 45, 60];\nonEvent("logBtn", "click", function() {\n  appendItem(pages, getNumber("pgIn"));\n  setText("out", countLong(pages, 40));\n});`,
+    `function countLong(list, minPg) {\n  var c = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] >= minPg) c++;\n  }\n  return c;\n}`,
+    "The app helps readers track daily reading sessions. The user types a page count into pgIn and clicks logBtn, which appends it to pages and displays how many sessions met at least 40 pages in out.",
+    "It is a book app that saves numbers.",
+    "pages stores all session page counts in one structure so countLong can loop over any number of entries instead of needing variables like p1, p2, p3.",
+    "Lists are easier to use than variables.",
+    "Calling countLong([20, 45, 60], 40): 20>=40 is false, 45>=40 is true (c=1), 60>=40 is true (c=2). Returns 2.",
+    "It returns the number of long sessions."
+  ),
+  makeCspExam("cspe2","Water Intake Monitor","Tracks ounces of water drunk daily","ozList","totalWater",
+    `var ozList = [16, 12, 20];\nonEvent("addOz", "click", function() {\n  appendItem(ozList, getNumber("ozIn"));\n  setText("totalLbl", totalWater(ozList));\n});`,
+    `function totalWater(list) {\n  var sum = 0;\n  for (var i = 0; i < list.length; i++) {\n    sum += list[i];\n  }\n  return sum;\n}`,
+    "The app lets users log water intake in ounces. Entering a value in ozIn and clicking addOz adds it to ozList and updates totalLbl with the cumulative total.",
+    "The user clicks a button and sees water.",
+    "ozList groups all water entries so a single loop in totalWater sums them regardless of how many drinks are logged.",
+    "Without a list it would be longer.",
+    "Calling totalWater([16, 12, 20]) starts sum at 0, adds 16, 12, and 20 across three iterations, and returns 48.",
+    "totalWater adds the numbers up."
+  ),
+  makeCspExam("cspe3","Flashcard Accuracy Tracker","Counts correct quiz answers","results","countCorrect",
+    `var results = ["yes", "no", "yes"];\nonEvent("saveRes", "click", function() {\n  appendItem(results, getText("ansDrop"));\n  setText("accLbl", countCorrect(results));\n});`,
+    `function countCorrect(list) {\n  var hits = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] == "yes") hits++;\n  }\n  return hits;\n}`,
+    "Helps students track flashcard accuracy. Users choose 'yes' or 'no' in ansDrop and click saveRes to append it to results and show the total correct count in accLbl.",
+    "It counts quiz answers.",
+    "results stores every 'yes'/'no' answer so countCorrect can iterate through all attempts without creating separate variables per flashcard.",
+    "A list stores strings.",
+    "Calling countCorrect([\"yes\", \"no\", \"yes\"]) finds matches at indices 0 and 2, skipping index 1, and returns 2.",
+    "It checks if the answer is right."
+  ),
+  makeCspExam("cspe4","Temperature High Finder","Finds highest recorded temperature","temps","findMax",
+    `var temps = [72, 85, 79];\nonEvent("recBtn", "click", function() {\n  appendItem(temps, getNumber("tIn"));\n  setText("maxLbl", findMax(temps));\n});`,
+    `function findMax(list) {\n  var max = list[0];\n  for (var i = 1; i < list.length; i++) {\n    if (list[i] > max) max = list[i];\n  }\n  return max;\n}`,
+    "Tracks temperatures and reports the highest one. Users type a temperature in tIn, click recBtn, and the app displays the highest value in maxLbl.",
+    "Shows weather data.",
+    "temps stores all recorded temperatures so findMax can find the maximum across any dataset size with one loop instead of nested ifs on separate variables.",
+    "temps makes the code neat.",
+    "Calling findMax([72, 85, 79]) sets max=72. At i=1, 85>72 updates max=85. At i=2, 79>85 is false. Returns 85.",
+    "Returns the biggest number in the list."
+  ),
+  makeCspExam("cspe5","Grocery Price Checker","Counts items above a price limit","prices","countExpensive",
+    `var prices = [3.5, 8.0, 12.25];\nonEvent("addPrice", "click", function() {\n  appendItem(prices, getNumber("pIn"));\n  setText("expLbl", countExpensive(prices, 5));\n});`,
+    `function countExpensive(list, limit) {\n  var c = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] > limit) c++;\n  }\n  return c;\n}`,
+    "Helps shoppers see how many items cost over $5. Entering a price in pIn and clicking addPrice updates prices and displays the count in expLbl.",
+    "A shopping app for prices.",
+    "prices collects all item costs so countExpensive can check every item against limit in a single loop.",
+    "It stores prices so you can use them later.",
+    "Calling countExpensive([3.5, 8.0, 12.25], 5): 3.5>5 is false, 8.0>5 is true, 12.25>5 is true. Returns 2.",
+    "It counts expensive items."
+  ),
+  makeCspExam("cspe6","Song Playlist Search","Checks if a song exists in playlist","songs","hasSong",
+    `var songs = ["Halo", "Stay", "Run"];\nonEvent("findBtn", "click", function() {\n  setText("resLbl", hasSong(songs, getText("sIn")));\n});`,
+    `function hasSong(list, target) {\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] == target) return "Found";\n  }\n  return "Not found";\n}`,
+    "Searches a playlist for a song title. Typing a title into sIn and clicking findBtn runs hasSong and displays 'Found' or 'Not found' in resLbl.",
+    "It is a music playlist app.",
+    "songs keeps all song titles in one list so adding a 100th song requires zero changes to the hasSong loop.",
+    "Lists are better for music.",
+    "Calling hasSong([\"Halo\", \"Stay\", \"Run\"], \"Stay\") matches at index 1 and immediately returns \"Found\".",
+    "It searches and tells you if it's there."
+  ),
+  makeCspExam("cspe7","Study Timer Average","Calculates average study minutes","mins","getAvg",
+    `var mins = [30, 45, 60];\nonEvent("logM", "click", function() {\n  appendItem(mins, getNumber("mIn"));\n  setText("avgLbl", getAvg(mins));\n});`,
+    `function getAvg(list) {\n  var s = 0;\n  for (var i = 0; i < list.length; i++) s += list[i];\n  return s / list.length;\n}`,
+    "Computes average study time. Entering minutes in mIn and clicking logM appends to mins and prints the updated average in avgLbl.",
+    "A study app.",
+    "mins holds every study session so getAvg divides the looped sum by list.length without hardcoding the number of sessions.",
+    "You can't average without a list.",
+    "Calling getAvg([30, 45, 60]) sums to 135 and divides by 3, returning 45.",
+    "It finds the average of the numbers."
+  ),
+  makeCspExam("cspe8","Attendance Checker","Counts absent days from a log","statusList","countAbsent",
+    `var statusList = ["P", "A", "P", "A"];\nonEvent("markBtn", "click", function() {\n  appendItem(statusList, getText("stDrop"));\n  setText("absLbl", countAbsent(statusList));\n});`,
+    `function countAbsent(list) {\n  var a = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] == "A") a++;\n  }\n  return a;\n}`,
+    "Tracks classroom attendance. Selecting 'P' or 'A' in stDrop and clicking markBtn appends it to statusList and displays total absences in absLbl.",
+    "Helps teachers check attendance.",
+    "statusList stores daily marks so countAbsent scans any number of days using one loop instead of separate variables per day.",
+    "statusList saves letters.",
+    "Calling countAbsent([\"P\", \"A\", \"P\", \"A\"]) increments a at indices 1 and 3 and returns 2.",
+    "It returns the absences."
+  ),
+  makeCspExam("cspe9","Game High Score Checker","Checks if new score beats record","scores","isNewBest",
+    `var scores = [120, 250, 180];\nonEvent("submitBtn", "click", function() {\n  var n = getNumber("newSc");\n  setText("bestLbl", isNewBest(scores, n));\n});`,
+    `function isNewBest(list, candidate) {\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] >= candidate) return false;\n  }\n  return true;\n}`,
+    "Determines if a player's new score beats all previous scores. Entering a score in newSc and clicking submitBtn displays true or false in bestLbl.",
+    "Checks game scores.",
+    "scores keeps all past scores in a list so isNewBest compares the new score against every past value using one loop.",
+    "It stores scores.",
+    "Calling isNewBest([120, 250, 180], 200): 120>=200 is false, 250>=200 is true, so it returns false immediately.",
+    "Returns true if it's a high score."
+  ),
+  makeCspExam("cspe10","Tip & Bill Splitter","Applies discount if total exceeds $50","items","calcTotal",
+    `var items = [20, 18, 15];\nonEvent("calcBtn", "click", function() {\n  setText("billLbl", calcTotal(items));\n});`,
+    `function calcTotal(list) {\n  var total = 0;\n  for (var i = 0; i < list.length; i++) total += list[i];\n  if (total > 50) return total * 0.9;\n  return total;\n}`,
+    "Calculates a restaurant bill with a 10% discount over $50. Clicking calcBtn runs calcTotal on items and displays the final total in billLbl.",
+    "Calculates a bill.",
+    "items stores all menu prices so calcTotal can sum any number of ordered dishes with a single loop.",
+    "Lists are useful for bills.",
+    "Calling calcTotal([20, 18, 15]) sums to 53. Since 53 > 50 is true, it returns 53 * 0.9 = 47.7.",
+    "Gives you the discounted price."
+  )
+];
+
+const CSP_MISTAKES = [
+  {
+    id: "cspm1",
+    title: "CSP Trap 1: Vague List Explanation",
+    prompt: "Prompt: Explain how the list temps manages complexity in this program.",
+    ppr: `var temps = [70, 74, 80];\nfunction avgTemp(list) {\n  var sum = 0;\n  for (var i = 0; i < list.length; i++) sum += list[i];\n  return sum / list.length;\n}`,
+    studentAns: "Lists are really good because they store lots of data and make your code cleaner and shorter.",
+    options: [
+      { id: "a", text: "Does not name the specific list (temps) or what data it holds.", isMistake: true, why: "AP CSP rubrics require connecting the explanation to the program's specific list and data." },
+      { id: "b", text: "Fails to explain what would change if the list were replaced with individual variables.", isMistake: true, why: "A strong complexity response contrasts the list+loop with separate variables and repetitive code." },
+      { id: "c", text: "Mentions the word 'data' instead of 'numbers'.", isMistake: false, why: "Generic word choice alone isn't the deduction—missing specificity is." }
+    ],
+    corrected: "Without temps, the program would need a separate variable for each temperature reading (t1, t2, t3) and manual addition. Storing them in temps lets avgTemp use a single loop to average any number of readings."
+  },
+  {
+    id: "cspm2",
+    title: "CSP Trap 2: Referencing Code Outside the PPR",
+    prompt: "Prompt: Explain what happens when countEven(list) is called with [3, 4, 6].",
+    ppr: `function countEven(list) {\n  var c = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] % 2 == 0) c++;\n  }\n  return c;\n}`,
+    studentAns: "When the user clicks the green submit button on Screen 2, it plays a sound and turns the label blue showing 2.",
+    options: [
+      { id: "a", text: "References UI elements (green button, Screen 2, sound) that are not shown in the PPR snippet.", isMistake: true, why: "Only claim behavior visible in the provided PPR segment." },
+      { id: "b", text: "Does not trace the loop/condition on [3, 4, 6] to justify returning 2.", isMistake: true, why: "Must show 3%2==0 (false), 4%2==0 (true), 6%2==0 (true)." }
+    ],
+    corrected: "On [3, 4, 6], 3 % 2 == 0 is false, 4 % 2 == 0 is true (c=1), and 6 % 2 == 0 is true (c=2). The procedure returns 2."
+  },
+  {
+    id: "cspm3",
+    title: "CSP Trap 3: Invalid Test Case",
+    prompt: "Prompt: Give an input that tests the 'else' branch of isPassing(score).",
+    ppr: `function isPassing(score) {\n  if (score >= 70) return "Pass";\n  else return "Retry";\n}`,
+    studentAns: "Test score = 70. It will execute the else branch and return \"Retry\".",
+    options: [
+      { id: "a", text: "Input 70 actually triggers the if branch (70 >= 70 is true), not the else branch.", isMistake: true, why: "To hit else, score must be strictly less than 70 (e.g., 69)." },
+      { id: "b", text: "Returns \"Retry\" instead of \"Pass\" for score = 70.", isMistake: true, why: "Expected output does not match the code logic." }
+    ],
+    corrected: "Test score = 69. Since 69 >= 70 is false, the else branch executes and returns \"Retry\"."
+  },
+  {
+    id: "cspm4",
+    title: "CSP Trap 4: Missing Second Part of Two-Part Prompt",
+    prompt: "Prompt: Identify the parameter in calcTax(price) AND explain its effect on program output.",
+    ppr: `function calcTax(price) {\n  return price * 1.08;\n}`,
+    studentAns: "The parameter is price.",
+    options: [
+      { id: "a", text: "Omits the second part of the prompt (effect on program output).", isMistake: true, why: "Two-part prompts earn 0 points if either part is missing." },
+      { id: "b", text: "Incorrectly identified the parameter name.", isMistake: false, why: "price is indeed the parameter." }
+    ],
+    corrected: "The parameter is price. It determines the base amount multiplied by 1.08, directly changing the returned taxed total."
+  },
+  {
+    id: "cspm5",
+    title: "CSP Trap 5: Confusing List Name vs Element",
+    prompt: "Prompt: Describe what happens when appendItem(names, 'Ava') executes.",
+    ppr: `var names = ["Ben", "Mia"];\nappendItem(names, "Ava");`,
+    studentAns: "It replaces 'Ben' with 'Ava' so the list only has one item.",
+    options: [
+      { id: "a", text: "Misunderstands appendItem—it adds 'Ava' to the END without replacing existing items.", isMistake: true, why: "names becomes [\"Ben\", \"Mia\", \"Ava\"] (length 3)." },
+      { id: "b", text: "Fails to use a for loop.", isMistake: false, why: "appendItem does not require a loop." }
+    ],
+    corrected: "appendItem adds \"Ava\" to the end of names, changing it from [\"Ben\", \"Mia\"] to [\"Ben\", \"Mia\", \"Ava\"]."
+  },
+  {
+    id: "cspm6",
+    title: "CSP Trap 6: Ignoring Return Value",
+    prompt: "Prompt: State the output of doubleValue(5).",
+    ppr: `function doubleValue(x) {\n  return x * 2;\n}`,
+    studentAns: "It prints 10 to the screen automatically.",
+    options: [
+      { id: "a", text: "Confuses returning a value with displaying/printing it to the screen.", isMistake: true, why: "return sends 10 back to the caller; it does not display anything unless the caller uses setText or console.log." }
+    ],
+    corrected: "doubleValue(5) evaluates 5 * 2 and returns the number 10 to the calling code."
+  }
+];
+
+// ============================================================================
+//  AP CSA DATA (JAVA — UPDATED 4-FRQ FORMAT)
+// ============================================================================
+const CSA_WALKTHROUGHS = [
+  { id: "csaw1", qType: "Q1 — Methods & Control Structures", title: "FitnessTracker", focus: "Helper method calls & stacked conditionals",
+    prompt: "Given helper <code>public int getStepsForDay(int day)</code> (days 1..numDays) and <code>private int dailyGoal</code>, write <code>public int totalBonusPoints(int numDays)</code>. Award 10 pts for meeting dailyGoal, plus 5 extra pts for reaching dailyGoal + 2000.",
+    starter: `public class FitnessTracker {\n  private int dailyGoal;\n  public int getStepsForDay(int day) { /* not shown */ }\n  public int totalBonusPoints(int numDays)\n  { /* to be implemented */ }\n}`,
+    trap: "Loop 1..numDays (not 0-based). Use two separate if statements so meeting dailyGoal + 2000 earns 15 total points.",
+    logic: ["int total = 0;", "for (int day = 1; day <= numDays; day++)", "int s = getStepsForDay(day);", "if (s >= dailyGoal) total += 10;", "if (s >= dailyGoal + 2000) total += 5;", "return total;"],
+    solution: `public int totalBonusPoints(int numDays) {\n  int total = 0;\n  for (int day = 1; day <= numDays; day++) {\n    int s = getStepsForDay(day);\n    if (s >= dailyGoal) total += 10;\n    if (s >= dailyGoal + 2000) total += 5;\n  }\n  return total;\n}` },
+  { id: "csaw2", qType: "Q1 — String Traversal", title: "MessageScrubber", focus: "Safe substring() upper bounds",
+    prompt: "Write <code>public int countTag(String msg, String tag)</code> returning how many times <code>tag</code> appears in <code>msg</code>. Assume tag.length() >= 1.",
+    starter: `public class MessageScrubber {\n  public int countTag(String msg, String tag)\n  { /* to be implemented */ }\n}`,
+    trap: "Loop must stop at i <= msg.length() - tag.length() to avoid StringIndexOutOfBoundsException. Always compare Strings with .equals().",
+    logic: ["int count = 0, len = tag.length();", "for (int i = 0; i <= msg.length() - len; i++)", "if (msg.substring(i, i + len).equals(tag)) count++;", "return count;"],
+    solution: `public int countTag(String msg, String tag) {\n  int count = 0;\n  int len = tag.length();\n  for (int i = 0; i <= msg.length() - len; i++) {\n    if (msg.substring(i, i + len).equals(tag)) count++;\n  }\n  return count;\n}` },
+  { id: "csaw3", qType: "Q2 — Class Design", title: "BookingSlot", focus: "Private fields, constructor, mutator & accessor",
+    prompt: "Design class <code>BookingSlot</code> with private room name (String), capacity (int), booked (int, starts 0). Include constructor BookingSlot(String, int), boolean reserve(int guests), and int getAvailableSeats().",
+    starter: `// Write the complete BookingSlot class`,
+    trap: "Every instance variable must be private. Constructors never have a return type.",
+    logic: ["private fields roomName, capacity, booked", "Constructor sets booked = 0", "reserve updates booked and returns true only if capacity allows", "getAvailableSeats returns capacity - booked"],
+    solution: `public class BookingSlot {\n  private String roomName;\n  private int capacity;\n  private int booked;\n  public BookingSlot(String room, int cap) {\n    roomName = room; capacity = cap; booked = 0;\n  }\n  public boolean reserve(int guests) {\n    if (guests >= 0 && booked + guests <= capacity) {\n      booked += guests; return true;\n    }\n    return false;\n  }\n  public int getAvailableSeats() { return capacity - booked; }\n}` },
+  { id: "csaw4", qType: "Q2 — Class Design", title: "BatteryPack", focus: "Clamping bounds & avoiding integer division",
+    prompt: "Design <code>BatteryPack</code> with private maxCharge and currentCharge (initially maxCharge). Include use(int), recharge(int), and getPercent() returning int 0..100.",
+    starter: `// Write the complete BatteryPack class`,
+    trap: "(currentCharge / maxCharge) * 100 always yields 0 when below max! Multiply by 100 first.",
+    logic: ["Clamp use() at 0", "Clamp recharge() at maxCharge", "Return (currentCharge * 100) / maxCharge"],
+    solution: `public class BatteryPack {\n  private int maxCharge, currentCharge;\n  public BatteryPack(int max) { maxCharge = max; currentCharge = max; }\n  public void use(int amt) { currentCharge = Math.max(0, currentCharge - amt); }\n  public void recharge(int amt) { currentCharge = Math.min(maxCharge, currentCharge + amt); }\n  public int getPercent() { return (currentCharge * 100) / maxCharge; }\n}` },
+  { id: "csaw5", qType: "Q3 — ArrayList Analysis", title: "WeatherArchive", focus: "Filtering & divide-by-zero protection",
+    prompt: "Given <code>private ArrayList&lt;DayReading&gt; readings;</code> with getTemp() and isRainy(), write <code>public double averageRainyTemp()</code> (return 0.0 if none).",
+    starter: `public class WeatherArchive {\n  private ArrayList<DayReading> readings;\n  public double averageRainyTemp() { /* ... */ }\n}`,
+    trap: "Check count == 0 before dividing. Use ArrayList methods (.size() / .get()).",
+    logic: ["double sum = 0.0; int count = 0;", "Enhanced for loop over readings", "If rainy, add temp and count++", "Guard count == 0, return sum / count"],
+    solution: `public double averageRainyTemp() {\n  double sum = 0.0; int count = 0;\n  for (DayReading d : readings) {\n    if (d.isRainy()) { sum += d.getTemp(); count++; }\n  }\n  return count == 0 ? 0.0 : sum / count;\n}` },
+  { id: "csaw6", qType: "Q3 — ArrayList Safe Removal", title: "TaskQueue", focus: "Removing elements without skipping",
+    prompt: "Write <code>public int removeCompleted(ArrayList&lt;Task&gt; tasks)</code> removing all tasks where isDone() is true and returning the removed count.",
+    starter: `public class TaskQueue {\n  public int removeCompleted(ArrayList<Task> tasks) { /* ... */ }\n}`,
+    trap: "Forward loop with remove(i) and no i-- skips consecutive matches! Loop backward.",
+    logic: ["int removed = 0;", "for (int i = tasks.size() - 1; i >= 0; i--)", "if (tasks.get(i).isDone()) { tasks.remove(i); removed++; }", "return removed;"],
+    solution: `public int removeCompleted(ArrayList<Task> tasks) {\n  int removed = 0;\n  for (int i = tasks.size() - 1; i >= 0; i--) {\n    if (tasks.get(i).isDone()) { tasks.remove(i); removed++; }\n  }\n  return removed;\n}` },
+  { id: "csaw7", qType: "Q4 — 2D Arrays", title: "SeatingChart", focus: "Row-major traversal & null safety",
+    prompt: "Given <code>private String[][] seats;</code> where empty seats are null, write <code>public int totalOccupied()</code>.",
+    starter: `public class SeatingChart {\n  private String[][] seats;\n  public int totalOccupied() { /* ... */ }\n}`,
+    trap: "Always check != null. Use seats.length for rows and seats[r].length for columns.",
+    logic: ["int count = 0;", "Outer loop r < seats.length", "Inner loop c < seats[r].length", "If seats[r][c] != null, count++"],
+    solution: `public int totalOccupied() {\n  int count = 0;\n  for (int r = 0; r < seats.length; r++)\n    for (int c = 0; c < seats[r].length; c++)\n      if (seats[r][c] != null) count++;\n  return count;\n}` },
+  { id: "csaw8", qType: "Q4 — 2D Arrays", title: "HeatmapAnalyzer", focus: "Short-circuit bounds checks on neighbors",
+    prompt: "Write <code>public boolean isLocalPeak(int[][] grid, int r, int c)</code> returning true if grid[r][c] is strictly greater than all existing orthogonal neighbors.",
+    starter: `public class HeatmapAnalyzer {\n  public boolean isLocalPeak(int[][] grid, int r, int c) { /* ... */ }\n}`,
+    trap: "Guard every neighbor index (r > 0, r < grid.length - 1, c > 0, c < grid[0].length - 1) before accessing grid.",
+    logic: ["Store val = grid[r][c]", "Check up, down, left, right with bounds guard first", "Return false if any neighbor >= val; else return true"],
+    solution: `public boolean isLocalPeak(int[][] grid, int r, int c) {\n  int v = grid[r][c];\n  if (r > 0 && grid[r-1][c] >= v) return false;\n  if (r < grid.length - 1 && grid[r+1][c] >= v) return false;\n  if (c > 0 && grid[r][c-1] >= v) return false;\n  if (c < grid[0].length - 1 && grid[r][c+1] >= v) return false;\n  return true;\n}` }
+];
+
+const CSA_MOCKS = [
+  {
+    id: "csamA", title: "Mock Exam A", subtitle: "Full 4-Question AP CSA FRQ Set (90 Minutes)",
+    questions: [
+      { num: "Q1", type: "Methods & Control Structures", maxPts: 9,
+        prompt: "Using helper <code>public int letterValue(String ch)</code>, write <code>public int scoreWord(String word)</code> returning the sum of letter values plus a +5 bonus for each consecutive pair of identical letters.",
+        given: `public class WordScorer {\n  public int letterValue(String ch) { /* not shown */ }\n  public int scoreWord(String word) { /* implement */ }\n}`,
+        examples: [["\"cat\"", "sum of c+a+t"], ["\"book\"", "sum + 5 (for \"oo\")"]],
+        canonical: `public int scoreWord(String word) {\n  int total = 0;\n  for (int i = 0; i < word.length(); i++) {\n    String curr = word.substring(i, i + 1);\n    total += letterValue(curr);\n    if (i > 0 && curr.equals(word.substring(i - 1, i))) total += 5;\n  }\n  return total;\n}`,
+        nearmiss: `public int scoreWord(String word) {\n  int total = 0;\n  for (int i = 0; i < word.length(); i++) {\n    total += letterValue(word.substring(i, i + 1));\n    if (word.substring(i, i + 1) == word.substring(i + 1, i + 2)) total += 5;\n  }\n  return total;\n}`,
+        whyMiss: "Uses == on Strings and goes out of bounds on the last index.",
+        rubric: ["Correct header returning int","Initializes accumulator","In-bounds loop over word","Uses substring(i, i+1)","Calls letterValue(curr)","Guards neighbor index","Compares with .equals()","Adds +5 bonus","Returns total"]
+      },
+      { num: "Q2", type: "Class Design", maxPts: 9,
+        prompt: "Write <code>public class LibraryItem</code> with private title (String), maxDays (int), isCheckedOut (boolean, false). Include constructor LibraryItem(String, int), boolean checkOut(), void returnItem(), and int lateFee(int daysKept) returning 0 if daysKept <= maxDays else (daysKept - maxDays) * 2.",
+        given: `// Write the entire public class LibraryItem`,
+        examples: [["checkOut()", "true first call, false second call"], ["lateFee(17) with maxDays=14", "returns 6"]],
+        canonical: `public class LibraryItem {\n  private String title; private int maxDays; private boolean isCheckedOut;\n  public LibraryItem(String t, int d) { title = t; maxDays = d; isCheckedOut = false; }\n  public boolean checkOut() { if (!isCheckedOut) { isCheckedOut = true; return true; } return false; }\n  public void returnItem() { isCheckedOut = false; }\n  public int lateFee(int daysKept) { return daysKept <= maxDays ? 0 : (daysKept - maxDays) * 2; }\n}`,
+        nearmiss: `public class LibraryItem {\n  String title; int maxDays; boolean isCheckedOut;\n  public void LibraryItem(String t, int d) { title=t; maxDays=d; }\n  public int lateFee(int dk) { return (dk - maxDays) * 2; }\n}`,
+        whyMiss: "Missing private modifiers, void on constructor, negative lateFee.",
+        rubric: ["public class LibraryItem","All fields private","Constructor has no return type","Initializes all 3 fields","checkOut updates & returns true","checkOut returns false when out","returnItem resets false","lateFee returns 0 when on time","lateFee calculates overdue fee"]
+      },
+      { num: "Q3", type: "ArrayList Data Analysis", maxPts: 7,
+        prompt: "Write <code>public int removeOutliers(ArrayList&lt;Integer&gt; temps, int minVal, int maxVal)</code> removing elements < minVal or > maxVal and returning count removed.",
+        given: `public class TempCleaner {\n  public int removeOutliers(ArrayList<Integer> temps, int minVal, int maxVal) { /* implement */ }\n}`,
+        examples: [["[10,50,99,60], 40, 80", "becomes [50,60], returns 2"]],
+        canonical: `public int removeOutliers(ArrayList<Integer> temps, int minVal, int maxVal) {\n  int rem = 0;\n  for (int i = temps.size() - 1; i >= 0; i--) {\n    int v = temps.get(i);\n    if (v < minVal || v > maxVal) { temps.remove(i); rem++; }\n  }\n  return rem;\n}`,
+        nearmiss: `for (int i = 0; i < temps.size(); i++)\n  if (temps.get(i) < minVal || temps.get(i) > maxVal) { temps.remove(i); rem++; }`,
+        whyMiss: "Skips consecutive outliers when removing forward without i--.",
+        rubric: ["Valid header returning int","Counter initialized to 0","Uses .size() and .get()","Safe removal loop","Correct || condition","Calls .remove(i) & increments","Returns count"]
+      },
+      { num: "Q4", type: "2D Arrays", maxPts: 7,
+        prompt: "Write <code>public int maxColumnSum(int[][] scores)</code> returning the largest column sum in rectangular array scores.",
+        given: `public class ScoreMatrix {\n  public int maxColumnSum(int[][] scores) { /* implement */ }\n}`,
+        examples: [["{{1,2,3},{4,5,6}}", "returns 9"]],
+        canonical: `public int maxColumnSum(int[][] scores) {\n  int maxSum = Integer.MIN_VALUE;\n  for (int c = 0; c < scores[0].length; c++) {\n    int sum = 0;\n    for (int r = 0; r < scores.length; r++) sum += scores[r][c];\n    if (sum > maxSum) maxSum = sum;\n  }\n  return maxSum;\n}`,
+        nearmiss: `int maxSum = 0;\nfor (int c = 0; c < scores.length; c++) ...`,
+        whyMiss: "Swaps rows/cols length and fails when all column sums are negative.",
+        rubric: ["Initializes maxSum safely","Outer loop uses scores[0].length","Inner loop uses scores.length","Resets column sum per column","Accesses scores[r][c]","Updates maxSum","Returns maxSum"]
+      }
+    ]
+  },
+  {
+    id: "csamB", title: "Mock Exam B", subtitle: "Full 4-Question AP CSA FRQ Set (90 Minutes)",
+    questions: [
+      { num: "Q1", type: "Methods & Control Structures", maxPts: 9,
+        prompt: "Write <code>public String abbreviate(String phrase)</code> returning the first letter of every space-separated word.",
+        given: `public class TextTools {\n  public String abbreviate(String phrase) { /* implement */ }\n}`,
+        examples: [["\"Computer Science A\"", "returns \"CSA\""]],
+        canonical: `public String abbreviate(String phrase) {\n  String res = phrase.substring(0, 1);\n  for (int i = 0; i < phrase.length() - 1; i++) {\n    if (phrase.substring(i, i + 1).equals(\" \")) res += phrase.substring(i + 1, i + 2);\n  }\n  return res;\n}`,
+        nearmiss: `String res = \"\";\nfor (int i = 0; i < phrase.length(); i++)\n  if (phrase.substring(i, i + 1) == \" \") res += phrase.substring(i + 1, i + 2);`,
+        whyMiss: "Skips the first character and compares Strings with ==.",
+        rubric: ["Returns String","Includes first letter","In-bounds loop","Uses .equals(\" \")","Appends next char","Returns result","No out-of-bounds","Handles single word","Clean concatenation"]
+      },
+      { num: "Q2", type: "Class Design", maxPts: 9,
+        prompt: "Design <code>VendingItem</code> with private name (String), priceCents (int), stock (int). Constructor VendingItem(String, int, int), boolean dispense(int paidCents), void restock(int added).",
+        given: `// Write the entire public class VendingItem`,
+        examples: [["dispense(150) when price=125, stock=2", "true, stock becomes 1"]],
+        canonical: `public class VendingItem {\n  private String name; private int priceCents, stock;\n  public VendingItem(String n, int p, int s) { name = n; priceCents = p; stock = s; }\n  public boolean dispense(int paid) {\n    if (stock > 0 && paid >= priceCents) { stock--; return true; }\n    return false;\n  }\n  public void restock(int added) { if (added > 0) stock += added; }\n}`,
+        nearmiss: `public boolean dispense(int paid) { stock--; return paid >= priceCents; }`,
+        whyMiss: "Decrements stock even when out of stock or underpaid.",
+        rubric: ["public class VendingItem","All fields private","Valid constructor","Assigns all fields","Checks stock > 0","Checks paid >= priceCents","Updates stock only on success","restock checks added > 0","restock updates stock"]
+      },
+      { num: "Q3", type: "ArrayList Data Analysis", maxPts: 7,
+        prompt: "Write <code>public ArrayList&lt;String&gt; filterByPrefix(ArrayList&lt;String&gt; words, String prefix)</code> returning a NEW list without modifying words.",
+        given: `public class WordFilter {\n  public ArrayList<String> filterByPrefix(ArrayList<String> words, String prefix) { /* implement */ }\n}`,
+        examples: [["[\"apple\",\"apricot\",\"banana\"], \"ap\"", "returns [\"apple\",\"apricot\"]"]],
+        canonical: `public ArrayList<String> filterByPrefix(ArrayList<String> words, String prefix) {\n  ArrayList<String> out = new ArrayList<String>();\n  for (String w : words) {\n    if (w.indexOf(prefix) == 0) out.add(w);\n  }\n  return out;\n}`,
+        nearmiss: `for (int i = 0; i < words.size(); i++) if (...) words.remove(i); return words;`,
+        whyMiss: "Mutates input list and risks skipping elements.",
+        rubric: ["Creates new ArrayList","Does not modify words","Traverses all elements","Checks prefix safely","Adds matches","Returns new list","Handles empty/short words"]
+      },
+      { num: "Q4", type: "2D Arrays", maxPts: 7,
+        prompt: "Write <code>public int countBelowAverage(int[][] grid)</code> returning how many elements are strictly less than the floating-point average of all cells.",
+        given: `public class GridStats {\n  public int countBelowAverage(int[][] grid) { /* implement */ }\n}`,
+        examples: [["{{2,4},{6,8}}", "avg=5.0 -> returns 2"]],
+        canonical: `public int countBelowAverage(int[][] grid) {\n  int sum = 0, cells = grid.length * grid[0].length;\n  for (int[] row : grid) for (int v : row) sum += v;\n  double avg = (double) sum / cells;\n  int count = 0;\n  for (int[] row : grid) for (int v : row) if (v < avg) count++;\n  return count;\n}`,
+        nearmiss: `int avg = sum / grid.length;`,
+        whyMiss: "Divides by row count instead of total cells and truncates to int.",
+        rubric: ["Sums all elements","Counts total cells","Uses double division","Second traversal","Checks strictly < avg","Increments counter","Returns count"]
+      }
+    ]
+  }
+];
+
+const CSA_MISTAKES = [
+  { id: "csam1", title: "CSA Trap 1: Off-by-One Loop Bound", type: "Arrays", prompt: "Sum all elements in int[] arr.",
+    code: `int sum = 0;\nfor (int i = 0; i <= arr.length; i++) sum += arr[i];`,
+    options: [{ id:"a", text:"i <= arr.length throws ArrayIndexOutOfBoundsException.", isMistake:true, why:"Must be i < arr.length." }, { id:"b", text:"sum is uninitialized.", isMistake:false, why:"sum = 0 is valid." }],
+    corrected: `int sum = 0;\nfor (int i = 0; i < arr.length; i++) sum += arr[i];` },
+  { id: "csam2", title: "CSA Trap 2: ArrayList Removal Skip", type: "ArrayList", prompt: "Remove all 0s from ArrayList<Integer> nums.",
+    code: `for (int i = 0; i < nums.size(); i++) {\n  if (nums.get(i) == 0) nums.remove(i);\n}`,
+    options: [{ id:"a", text:"Removing forward without i-- skips consecutive 0s.", isMistake:true, why:"Loop backward from nums.size() - 1 down to 0." }],
+    corrected: `for (int i = nums.size() - 1; i >= 0; i--) {\n  if (nums.get(i) == 0) nums.remove(i);\n}` },
+  { id: "csam3", title: "CSA Trap 3: String ==", type: "Strings", prompt: "Check if target equals w.",
+    code: `if (w == target) return true;`,
+    options: [{ id:"a", text:"Uses == instead of .equals() for String comparison.", isMistake:true, why:"Use w.equals(target)." }],
+    corrected: `if (w.equals(target)) return true;` },
+  { id: "csam4", title: "CSA Trap 4: 2D Row/Col Confusion", type: "2D Arrays", prompt: "Traverse rectangular int[][] mat.",
+    code: `for (int r = 0; r < mat[0].length; r++)\n  for (int c = 0; c < mat.length; c++) sum += mat[r][c];`,
+    options: [{ id:"a", text:"Swaps mat.length and mat[0].length.", isMistake:true, why:"Rows r use mat.length; cols c use mat[0].length." }],
+    corrected: `for (int r = 0; r < mat.length; r++)\n  for (int c = 0; c < mat[0].length; c++) sum += mat[r][c];` },
+  { id: "csam5", title: "CSA Trap 5: Missing Return Path", type: "Control Structures", prompt: "Return index of target or -1.",
+    code: `for (int i = 0; i < a.length; i++) if (a[i] == t) return i;`,
+    options: [{ id:"a", text:"Missing return -1; after loop.", isMistake:true, why:"Every path in a non-void method must return a value." }],
+    corrected: `for (int i = 0; i < a.length; i++) if (a[i] == t) return i;\nreturn -1;` },
+  { id: "csam6", title: "CSA Trap 6: substring() Out of Bounds", type: "Strings", prompt: "Count 'ab' pairs in s.",
+    code: `for (int i = 0; i < s.length(); i++)\n  if (s.substring(i, i + 2).equals(\"ab\")) c++;`,
+    options: [{ id:"a", text:"i + 2 exceeds s.length() on last iteration.", isMistake:true, why:"Stop at i < s.length() - 1." }],
+    corrected: `for (int i = 0; i < s.length() - 1; i++)\n  if (s.substring(i, i + 2).equals(\"ab\")) c++;` },
+  { id: "csam7", title: "CSA Trap 7: .length vs .size()", type: "Syntax", prompt: "Total chars in ArrayList<String> list.",
+    code: `for (int i = 0; i < list.length; i++) total += list.get(i).size();`,
+    options: [{ id:"a", text:"Uses list.length instead of list.size() and .size() instead of .length().", isMistake:true, why:"ArrayList uses .size(); String uses .length()." }],
+    corrected: `for (int i = 0; i < list.size(); i++) total += list.get(i).length();` },
+  { id: "csam8", title: "CSA Trap 8: Constructor Return Type", type: "Class Design", prompt: "Constructor for class Counter.",
+    code: `public class Counter {\n  int count;\n  public void Counter(int s) { count = s; }\n}`,
+    options: [{ id:"a", text:"count is not private and constructor illegally has void return type.", isMistake:true, why:"Make fields private and remove void." }],
+    corrected: `public class Counter {\n  private int count;\n  public Counter(int s) { count = s; }\n}` }
+];
+
+// ============================================================================
+//  RENDER ENGINE
+// ============================================================================
+function render() {
+  renderTopbar();
+  const app = document.getElementById("app");
+  const footer = document.getElementById("examFooter");
+  app.className = "app-shell zoom-scope";
+  footer.classList.add("hidden");
+
+  if (course === "hub") renderHub(app);
+  else if (course === "csp") renderCsp(app, footer);
+  else if (course === "csa") renderCsa(app, footer);
+}
+
+function renderTopbar() {
+  const tb = document.getElementById("topbar");
+  if (course === "hub") {
+    tb.innerHTML = `
+      <div class="topbar-left">
+        <div class="brand-title">AP CS FRQ Practice Hub</div>
+        <span class="mode-pill">Unified Bluebook Portal</span>
+      </div>
+      <div class="topbar-right">
+        <button class="nav-btn sm" onclick="adjustZoom(-0.08)">A-</button>
+        <button class="nav-btn sm" onclick="adjustZoom(0.08)">A+</button>
+      </div>`;
+    return;
+  }
+
+  const isExam = (course === "csp" && view === "examView") || (course === "csa" && view === "mockExam");
+  const modes = course === "csp"
+    ? [["wtList","Walkthroughs"],["examList","Practice Exams"],["mistakeList","Find the Mistakes"]]
+    : [["wtList","Walkthroughs"],["mockList","Mock Exams"],["mistakeList","Find the Mistakes"]];
+
+  tb.innerHTML = `
+    <div class="topbar-left">
+      <button class="nav-btn" onclick="switchCourse('hub')">← Switch Course</button>
+      <div class="brand-title">${course === "csp" ? "AP CSP Studio" : "AP CSA Studio"}</div>
+      ${modes.map(([k, lbl]) => `<button class="nav-btn ${view===k || (k==='wtList'&&view==='wtView') || (k==='examList'&&(view==='examView'||view==='examFeedback')) || (k==='mockList'&&(view==='mockExam'||view==='mockFeedback')) || (k==='mistakeList'&&view==='mistakeView') ? 'active' : ''}" onclick="navTo('${k}')">${lbl}</button>`).join("")}
+    </div>
+    <div class="topbar-center">
+      ${isExam ? `
+        <div class="timer-box" id="timerBox">
+          <span id="timerReadout">${untimed ? 'Untimed' : fmtTime(remainingSec)}</span>
+          <button class="nav-btn sm" id="pauseBtn" onclick="togglePause()">${timerPaused ? 'Resume' : 'Pause'}</button>
+          <button class="nav-btn sm" onclick="toggleHideTimer()">${timerHidden ? 'Show' : 'Hide'}</button>
+          <button class="nav-btn sm" onclick="toggleUntimed()">${untimed ? 'Timed' : 'Untimed'}</button>
+        </div>` : ''}
+    </div>
+    <div class="topbar-right">
+      ${course === "csa" ? `<button class="nav-btn ref-btn" onclick="openQuickRef()">Java Quick Reference</button>` : ''}
+      <button class="nav-btn sm" onclick="adjustZoom(-0.08)">A-</button>
+      <button class="nav-btn sm" onclick="adjustZoom(0.08)">A+</button>
+    </div>`;
+}
+
+function renderHub(el) {
+  const cspWt = Object.keys(cspState.wtDone).length;
+  const cspEx = Object.keys(cspState.examResults).length;
+  const cspMis = Object.keys(cspState.mistakesDone).length;
+
+  const csaWt = Object.keys(csaState.wtDone).length;
+  const csaMk = Object.keys(csaState.mockResults).length;
+  const csaMis = Object.keys(csaState.mistakesDone).length;
+
+  el.innerHTML = `
+    <section class="hub-hero">
+      <h1>AP CS FRQ Practice Hub</h1>
+      <p>Choose your course below to launch a distraction-free, Bluebook-style Free Response practice studio. Progress for both courses is saved automatically in your browser's local storage—switch courses anytime without losing work.</p>
+    </section>
+    <div class="course-grid">
+      <div class="course-card">
+        <span class="badge blue">JavaScript · App Lab Style</span>
+        <h2>AP Computer Science Principles</h2>
+        <p>Master the Personalized Project Reference (PPR) written response prompts under realistic Bluebook conditions.</p>
+        <ul class="feature-list">
+          <li><strong>5 Annotated Sample Walkthroughs</strong> (collapsible list, procedure &amp; loop callouts)</li>
+          <li><strong>10 Practice Mini-Exams</strong> (3 prompts per app, 60:00 timer, rubric self-grading)</li>
+          <li><strong>6 Find the Mistakes</strong> rubric-aligned error-spotting drills</li>
+        </ul>
+        <div class="progress-row">
+          <div class="stat-chip"><div class="num">${cspWt}/5</div><div class="lbl">Walkthroughs</div></div>
+          <div class="stat-chip"><div class="num">${cspEx}/10</div><div class="lbl">Mini-Exams</div></div>
+          <div class="stat-chip"><div class="num">${cspMis}/6</div><div class="lbl">Mistakes</div></div>
+        </div>
+        <button class="btn" onclick="switchCourse('csp')">Enter AP CSP Studio →</button>
+      </div>
+      <div class="course-card">
+        <span class="badge green">Java · Updated 4-FRQ Format</span>
+        <h2>AP Computer Science A</h2>
+        <p>Practice writing free-response Java code with a barebones monospace editor, no autocomplete, and a built-in Quick Reference.</p>
+        <ul class="feature-list">
+          <li><strong>8 Annotated Walkthroughs</strong> (Q1 Strings, Q2 Classes, Q3 ArrayList, Q4 2D Arrays)</li>
+          <li><strong>2 Full 4-Question Mock Exams</strong> (Mock A &amp; B, 90:00 timer, rubric checklists)</li>
+          <li><strong>8 Find the Mistakes</strong> AP Reader deduction challenges</li>
+        </ul>
+        <div class="progress-row">
+          <div class="stat-chip"><div class="num">${csaWt}/8</div><div class="lbl">Walkthroughs</div></div>
+          <div class="stat-chip"><div class="num">${csaMk}/2</div><div class="lbl">Mock Exams</div></div>
+          <div class="stat-chip"><div class="num">${csaMis}/8</div><div class="lbl">Mistakes</div></div>
+        </div>
+        <button class="btn" onclick="switchCourse('csa')">Enter AP CSA Studio →</button>
+      </div>
+    </div>
+    <p class="muted" style="font-size:0.82rem;text-align:center">100% self-contained single HTML file · Zero external dependencies · Ready for GitHub Pages · Print/PDF supported.</p>`;
+}
+
+// ============================================================================
+//  AP CSP VIEWS
+// ============================================================================
+function renderCsp(el, footer) {
+  if (view === "home") view = "wtList";
+  if (view === "wtList") {
+    el.innerHTML = `<div class="section-header"><h2>AP CSP — 5 Annotated Sample Walkthroughs</h2></div>
+      <div class="cards-grid">${CSP_WALKTHROUGHS.map(w => `
+        <div class="item-card">
+          <div class="item-meta"><span class="tag qtype">${esc(w.category)}</span>${cspState.wtDone[w.id]?'<span class="tag done">Viewed</span>':''}</div>
+          <h3>${esc(w.title)}</h3><p>${esc(w.summary)}</p>
+          <button class="btn sm" onclick="navTo('wtView','${w.id}')">Open Walkthrough</button>
+        </div>`).join("")}</div>`;
+  } else if (view === "wtView") {
+    const w = CSP_WALKTHROUGHS.find(x => x.id === activeId);
+    el.className = "app-shell split-shell zoom-scope";
+    el.innerHTML = `<div class="split-layout">
+      <div class="pane-left">
+        <div class="q-meta"><span class="q-num-badge">${esc(w.title)}</span>
+          <button class="btn secondary sm" onclick="showFullCtx=!showFullCtx;render();">${showFullCtx ? 'Show PPR Segments' : 'View Full Program Context'}</button>
+        </div>
+        ${showFullCtx ? codeCard("Full Program Context", w.fullCtx, "js", "App Lab JS") : codeCard("PPR: List Segment", w.listCode, "js", "List") + codeCard("PPR: Procedure Segment", w.procCode, "js", "Procedure")}
+      </div>
+      <div class="pane-right">
+        ${w.callouts.map(([t, b]) => `<details class="callout" open><summary>${esc(t)}</summary><div class="callout-body">${esc(b)}</div></details>`).join("")}
+        <details class="callout credit" open><summary>Model FRQ Breakdown</summary>
+          <div class="callout-body"><strong>Prompt:</strong> ${esc(w.modelPrompt)}<p style="margin:8px 0 0">${esc(w.modelAns)}</p></div>
+        </details>
+      </div>
+    </div>`;
+  } else if (view === "examList") {
+    el.innerHTML = `<div class="section-header"><h2>AP CSP — 10 Practice Mini-Exams (60:00 each)</h2>
+      <label class="flag-label"><input type="checkbox" ${untimed?'checked':''} onchange="untimed=this.checked;"> Untimed Practice</label></div>
+      <div class="cards-grid">${CSP_EXAMS.map(ex => {
+        const res = cspState.examResults[ex.id];
+        return `<div class="item-card">
+          <div class="item-meta"><span class="tag qtype">3 Prompts</span>${res?`<span class="tag done">Score: ${res.score}/${res.max}</span>`:''}</div>
+          <h3>${esc(ex.title)}</h3><p>${esc(ex.purpose)}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sm" onclick="startCspExam('${ex.id}')">${res?'Retake':'Start Mini-Exam'}</button>
+            ${res?`<button class="btn secondary sm" onclick="navTo('examFeedback','${ex.id}')">Feedback</button>`:''}
+          </div></div>`;
+      }).join("")}</div>`;
+  } else if (view === "examView") {
+    const ex = CSP_EXAMS.find(x => x.id === activeId);
+    const q = ex.questions[activeQIdx];
+    const draft = cspState.examDrafts[ex.id];
+    el.className = "app-shell split-shell zoom-scope";
+    footer.classList.remove("hidden");
+    el.innerHTML = `<div class="split-layout">
+      <div class="pane-left">
+        <div class="q-meta"><span class="q-num-badge">${esc(ex.title)}</span>
+          <button class="btn secondary sm" onclick="showFullCtx=!showFullCtx;render();">${showFullCtx ? 'Show PPR Segments' : 'View Full Program Context'}</button>
+        </div>
+        ${showFullCtx ? codeCard("Full Program Context", ex.fullCtx, "js", "App Lab JS") : codeCard("PPR: List Segment", ex.listCode, "js", "List") + codeCard("PPR: Procedure Segment", ex.procCode, "js", "Procedure")}
+      </div>
+      <div class="pane-right">
+        <div class="q-meta"><span class="tag qtype">${esc(q.cat)}</span>
+          <label class="flag-label"><input type="checkbox" ${draft.flags[activeQIdx]?'checked':''} onchange="cspState.examDrafts['${ex.id}'].flags[${activeQIdx}]=this.checked;saveJSON(CSP_KEY,cspState);render();"> Mark for Review</label>
+        </div>
+        <p style="font-weight:600;margin:0 0 12px">${esc(q.prompt)}</p>
+        <div class="editor-bar"><span>Written Response</span><span id="cspWC">${wordCount(draft.answers[activeQIdx])} words</span></div>
+        <textarea class="csp-textarea" placeholder="Type your response here..." oninput="cspState.examDrafts['${ex.id}'].answers[${activeQIdx}]=this.value;saveJSON(CSP_KEY,cspState);document.getElementById('cspWC').textContent=wordCount(this.value)+' words';">${esc(draft.answers[activeQIdx])}</textarea>
+      </div>
+    </div>`;
+    footer.innerHTML = `<div class="footer-group">${ex.questions.map((_,i)=>`<button class="nav-q-btn ${draft.answers[i].trim()?'answered':''} ${draft.flags[i]?'flagged':''} ${i===activeQIdx?'current':''}" onclick="activeQIdx=${i};render();">Q${i+1}${draft.flags[i]?' ★':''}</button>`).join("")}</div>
+      <div class="footer-group">
+        <button class="btn secondary sm" ${activeQIdx===0?'disabled':''} onclick="activeQIdx--;render();">Previous</button>
+        ${activeQIdx<ex.questions.length-1?`<button class="btn sm" onclick="activeQIdx++;render();">Next</button>`:`<button class="btn success sm" onclick="submitCspExam(false)">Submit Mini-Exam</button>`}
+      </div>`;
+  } else if (view === "examFeedback") {
+    const ex = CSP_EXAMS.find(x => x.id === activeId);
+    const res = cspState.examResults[ex.id];
+    el.innerHTML = `<div class="summary-banner"><div><h2>${esc(ex.title)} — Feedback &amp; Self-Grading</h2><p>Time elapsed: ${fmtTime(res.elapsed)} · Check every rubric criterion satisfied by your answer.</p></div>
+      <div class="score-pill"><div class="big" id="cspScoreBig">${res.score} / ${res.max}</div><div class="sub">Self-Score</div></div></div>
+      ${ex.questions.map((q, qi) => `<div class="feedback-card">
+        <div class="q-meta"><span class="q-num-badge">Q${qi+1}: ${esc(q.cat)}</span></div>
+        <p style="font-weight:600">${esc(q.prompt)}</p>
+        <div class="compare-box"><h5>Your Response</h5><p style="margin:0;white-space:pre-wrap">${esc(res.answers[qi]||"(No response)")}</p></div>
+        <div class="compare-grid">
+          <div class="compare-box model"><h5>Model High-Scoring Response</h5><p style="margin:0">${esc(q.model)}</p></div>
+          <div class="compare-box nearmiss"><h5>Near-Miss Response</h5><p style="margin:0">${esc(q.near)}</p><p style="margin:6px 0 0;font-size:0.82rem"><strong>Why it loses credit:</strong> ${esc(q.whyNear)}</p></div>
+        </div>
+        <div class="rubric-box">${q.rubric.map((r, ri) => {
+          const k = `${qi}_${ri}`;
+          return `<label class="rubric-item"><input type="checkbox" ${res.checks[k]?'checked':''} onchange="toggleCspCheck('${ex.id}','${k}',this.checked)"><span>${esc(r)}</span></label>`;
+        }).join("")}</div></div>`).join("")}
+      <div class="no-print" style="display:flex;gap:10px"><button class="btn" onclick="window.print()">Print / Save PDF</button><button class="btn secondary" onclick="navTo('examList')">Back to Mini-Exams</button></div>`;
+  } else if (view === "mistakeList") {
+    el.innerHTML = `<div class="section-header"><h2>AP CSP — 6 Find the Mistakes Challenges</h2></div>
+      <div class="cards-grid">${CSP_MISTAKES.map(m => `<div class="item-card">
+        <div class="item-meta">${cspState.mistakesDone[m.id]?'<span class="tag done">Completed</span>':''}</div>
+        <h3>${esc(m.title)}</h3><p>${esc(m.prompt)}</p>
+        <button class="btn sm" onclick="navTo('mistakeView','${m.id}')">${cspState.mistakesDone[m.id]?'Review':'Inspect Answer'}</button>
+      </div>`).join("")}</div>`;
+  } else if (view === "mistakeView") {
+    const m = CSP_MISTAKES.find(x => x.id === activeId);
+    el.innerHTML = `<div class="feedback-card" style="max-width:940px;margin:0 auto">
+      <div class="q-meta"><span class="q-num-badge">${esc(m.title)}</span></div>
+      <p style="font-weight:600">${esc(m.prompt)}</p>
+      ${codeCard("PPR Snippet", m.ppr, "js", "App Lab JS")}
+      <div class="compare-box nearmiss"><h5>Student Answer to Evaluate</h5><p style="margin:0">${esc(m.studentAns)}</p></div>
+      <p style="font-weight:600;margin:14px 0 8px">Select ALL mistakes in the student answer:</p>
+      ${m.options.map(o => {
+        const picked = !!mistakePicks[o.id];
+        let cls = ""; if (mistakeChecked) cls = o.isMistake ? (picked ? "correct-pick" : "missed-pick") : (picked ? "wrong-pick" : "");
+        return `<label class="mistake-opt ${cls}"><input type="checkbox" ${picked?'checked':''} ${mistakeChecked?'disabled':''} onchange="mistakePicks['${o.id}']=this.checked;">
+          <div><div style="font-weight:600">${esc(o.text)}</div>${mistakeChecked?`<div style="font-size:0.82rem;margin-top:4px;color:var(--text-muted)">${esc(o.why)}</div>`:''}</div></label>`;
+      }).join("")}
+      <div style="display:flex;gap:10px;margin-top:12px">
+        ${!mistakeChecked?`<button class="btn" onclick="mistakeChecked=true;cspState.mistakesDone['${m.id}']=true;saveJSON(CSP_KEY,cspState);render();">Check Answer</button>`:`<button class="btn secondary" onclick="navTo('mistakeView','${m.id}')">Retry</button>`}
+        <button class="btn secondary" onclick="navTo('mistakeList')">All Mistakes</button>
+      </div>
+      ${mistakeChecked?`<div class="compare-box model" style="margin-top:14px"><h5>Corrected High-Scoring Response</h5><p style="margin:0">${esc(m.corrected)}</p></div>`:''}
+    </div>`;
+  }
+}
+
+function startCspExam(id) {
+  activeId = id; activeQIdx = 0; showFullCtx = false;
+  const ex = CSP_EXAMS.find(x => x.id === id);
+  if (!cspState.examDrafts[id]) { cspState.examDrafts[id] = { answers: ex.questions.map(()=>""), flags: ex.questions.map(()=>false) }; saveJSON(CSP_KEY, cspState); }
+  startTimer(60 * 60);
+  view = "examView";
+  render();
+}
+function submitCspExam(auto) {
+  const exec = () => {
+    stopTimer();
+    const ex = CSP_EXAMS.find(x => x.id === activeId);
+    const d = cspState.examDrafts[activeId];
+    const checks = {}; let max = 0;
+    ex.questions.forEach((q, qi) => { max += q.rubric.length; q.rubric.forEach((_, ri) => checks[`${qi}_${ri}`] = false); });
+    cspState.examResults[activeId] = { answers: [...d.answers], checks, score: 0, max, elapsed: elapsedSec };
+    saveJSON(CSP_KEY, cspState);
+    view = "examFeedback"; render();
+  };
+  if (auto) exec(); else showConfirm("Submit Mini-Exam?", "Proceed to rubric self-grading and model response comparison.", exec);
+}
+function toggleCspCheck(id, k, val) {
+  const r = cspState.examResults[id]; r.checks[k] = val;
+  r.score = Object.values(r.checks).filter(Boolean).length;
+  saveJSON(CSP_KEY, cspState);
+  const s = document.getElementById("cspScoreBig"); if (s) s.textContent = `${r.score} / ${r.max}`;
+}
+
+// ============================================================================
+//  AP CSA VIEWS
+// ============================================================================
+function renderCsa(el, footer) {
+  if (view === "home") view = "wtList";
+  if (view === "wtList") {
+    el.innerHTML = `<div class="section-header"><h2>AP CSA — 8 Annotated Walkthroughs</h2></div>
+      <div class="cards-grid">${CSA_WALKTHROUGHS.map(w => `<div class="item-card">
+        <div class="item-meta"><span class="tag qtype">${esc(w.qType)}</span>${csaState.wtDone[w.id]?'<span class="tag done">Viewed</span>':''}</div>
+        <h3>${esc(w.title)}</h3><p>${esc(w.focus)}</p>
+        <button class="btn sm" onclick="navTo('wtView','${w.id}')">Open Walkthrough</button>
+      </div>`).join("")}</div>`;
+  } else if (view === "wtView") {
+    const w = CSA_WALKTHROUGHS.find(x => x.id === activeId);
+    el.className = "app-shell split-shell zoom-scope";
+    el.innerHTML = `<div class="split-layout">
+      <div class="pane-left">
+        <div class="q-meta"><span class="q-num-badge">${esc(w.title)}</span><span class="tag qtype">${esc(w.qType)}</span></div>
+        <p>${w.prompt}</p>
+        ${codeCard("Starter Code", w.starter, "java", "Java")}
+      </div>
+      <div class="pane-right">
+        <details class="callout trap" open><summary>Spot the Trap</summary><div class="callout-body">${esc(w.trap)}</div></details>
+        <details class="callout" open><summary>Step-by-Step Logic</summary><div class="callout-body"><ol style="margin:0;padding-left:18px">${w.logic.map(l=>`<li>${esc(l)}</li>`).join("")}</ol></div></details>
+        <details class="callout credit" open><summary>Canonical Full-Credit Java Solution</summary><div class="callout-body">${codeCard("Solution", w.solution, "java", "Java")}</div></details>
+      </div>
+    </div>`;
+  } else if (view === "mockList") {
+    el.innerHTML = `<div class="section-header"><h2>AP CSA — Full 4-Question Mock Exams (90:00 each)</h2>
+      <label class="flag-label"><input type="checkbox" ${untimed?'checked':''} onchange="untimed=this.checked;"> Untimed Practice</label></div>
+      <div class="cards-grid">${CSA_MOCKS.map(ex => {
+        const res = csaState.mockResults[ex.id];
+        return `<div class="item-card">
+          <div class="item-meta"><span class="tag qtype">Q1–Q4 · 90 min</span>${res?`<span class="tag done">Score: ${res.score}/${res.max}</span>`:''}</div>
+          <h3>${esc(ex.title)}</h3><p>${esc(ex.subtitle)}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sm" onclick="startCsaMock('${ex.id}')">${res?'Retake Exam':'Start Mock Exam'}</button>
+            ${res?`<button class="btn secondary sm" onclick="navTo('mockFeedback','${ex.id}')">Feedback</button>`:''}
+          </div></div>`;
+      }).join("")}</div>`;
+  } else if (view === "mockExam") {
+    const ex = CSA_MOCKS.find(x => x.id === activeId);
+    const q = ex.questions[activeQIdx];
+    const draft = csaState.mockDrafts[ex.id];
+    el.className = "app-shell split-shell zoom-scope";
+    footer.classList.remove("hidden");
+    el.innerHTML = `<div class="split-layout">
+      <div class="pane-left">
+        <div class="q-meta"><span class="q-num-badge">${q.num}: ${esc(q.type)}</span>
+          <label class="flag-label"><input type="checkbox" ${draft.flags[activeQIdx]?'checked':''} onchange="csaState.mockDrafts['${ex.id}'].flags[${activeQIdx}]=this.checked;saveJSON(CSA_KEY,csaState);render();"> Mark for Review</label>
+        </div>
+        <p>${q.prompt}</p>
+        ${codeCard("Given Code", q.given, "java", "Java")}
+        <table class="ex-table"><tr><th>Example Call / Input</th><th>Expected Result</th></tr>${q.examples.map(([i,o])=>`<tr><td><code>${esc(i)}</code></td><td>${esc(o)}</td></tr>`).join("")}</table>
+      </div>
+      <div class="pane-right">
+        <div class="editor-bar"><strong>Barebones Bluebook Java Editor (No Auto-Complete · Tab = 4 spaces)</strong><span>Auto-saved</span></div>
+        <textarea class="bluebook-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+          placeholder="// Write your Java code for ${q.num} here..."
+          onkeydown="handleTabKey(event, v => { csaState.mockDrafts['${ex.id}'].answers[${activeQIdx}]=v; saveJSON(CSA_KEY,csaState); })"
+          oninput="csaState.mockDrafts['${ex.id}'].answers[${activeQIdx}]=this.value;saveJSON(CSA_KEY,csaState);">${esc(draft.answers[activeQIdx])}</textarea>
+      </div>
+    </div>`;
+    footer.innerHTML = `<div class="footer-group">${ex.questions.map((it,i)=>`<button class="nav-q-btn ${draft.answers[i].trim()?'answered':''} ${draft.flags[i]?'flagged':''} ${i===activeQIdx?'current':''}" onclick="activeQIdx=${i};render();">${it.num}${draft.flags[i]?' ★':''}</button>`).join("")}</div>
+      <div class="footer-group">
+        <button class="btn secondary sm" ${activeQIdx===0?'disabled':''} onclick="activeQIdx--;render();">Previous</button>
+        ${activeQIdx<3?`<button class="btn sm" onclick="activeQIdx++;render();">Next</button>`:`<button class="btn success sm" onclick="submitCsaMock(false)">Submit Mock Exam</button>`}
+      </div>`;
+  } else if (view === "mockFeedback") {
+    const ex = CSA_MOCKS.find(x => x.id === activeId);
+    const res = csaState.mockResults[ex.id];
+    el.innerHTML = `<div class="summary-banner"><div><h2>${esc(ex.title)} — Feedback &amp; Self-Grading</h2><p>Time elapsed: ${fmtTime(res.elapsed)}</p></div>
+      <div class="score-pill"><div class="big" id="csaScoreBig">${res.score} / ${res.max}</div><div class="sub">Self-Score</div></div></div>
+      <div class="penalty-callout">
+        <div><strong>No-Penalty Minor Typos:</strong> Missing semicolons or tiny variable spelling typos when intent is clear are generally <em>not</em> penalized.</div>
+        <div><strong>1-Point Penalties:</strong> <code>.length</code> vs <code>.size()</code> confusion, out-of-bounds access, wrong return types, or mutating parameters illegally <em>do</em> cost points.</div>
+      </div>
+      ${ex.questions.map((q, qi) => `<div class="feedback-card">
+        <div class="q-meta"><span class="q-num-badge">${q.num}: ${esc(q.type)}</span></div>
+        <div class="compare-box"><h5>Your Submitted Code</h5><pre style="margin:0;font-family:var(--font-mono);white-space:pre-wrap;font-size:0.84rem">${esc(res.answers[qi]||"// (No code entered)")}</pre></div>
+        <div class="compare-grid">
+          <div class="compare-box model"><h5>Canonical Solution</h5>${codeCard(q.num+" Solution", q.canonical, "java", "Java")}</div>
+          <div class="compare-box nearmiss"><h5>Near-Miss Mistake</h5>${codeCard(q.num+" Flawed", q.nearmiss, "java", "Java")}<p style="margin:6px 0 0;font-size:0.82rem"><strong>Why it loses credit:</strong> ${esc(q.whyMiss)}</p></div>
+        </div>
+        <div class="rubric-box">${q.rubric.map((r, ri) => {
+          const k = `${qi}_${ri}`;
+          return `<label class="rubric-item"><input type="checkbox" ${res.checks[k]?'checked':''} onchange="toggleCsaCheck('${ex.id}','${k}',this.checked)"><span>${esc(r)}</span></label>`;
+        }).join("")}</div></div>`).join("")}
+      <div class="no-print" style="display:flex;gap:10px"><button class="btn" onclick="window.print()">Print / Save PDF</button><button class="btn secondary" onclick="navTo('mockList')">Back to Mock Exams</button></div>`;
+  } else if (view === "mistakeList") {
+    el.innerHTML = `<div class="section-header"><h2>AP CSA — 8 Find the Mistakes Challenges</h2></div>
+      <div class="cards-grid">${CSA_MISTAKES.map(m => `<div class="item-card">
+        <div class="item-meta"><span class="tag qtype">${esc(m.type)}</span>${csaState.mistakesDone[m.id]?'<span class="tag done">Completed</span>':''}</div>
+        <h3>${esc(m.title)}</h3><p>${esc(m.prompt)}</p>
+        <button class="btn sm" onclick="navTo('mistakeView','${m.id}')">${csaState.mistakesDone[m.id]?'Review':'Inspect Code'}</button>
+      </div>`).join("")}</div>`;
+  } else if (view === "mistakeView") {
+    const m = CSA_MISTAKES.find(x => x.id === activeId);
+    el.innerHTML = `<div class="feedback-card" style="max-width:940px;margin:0 auto">
+      <div class="q-meta"><span class="q-num-badge">${esc(m.title)}</span><span class="tag qtype">${esc(m.type)}</span></div>
+      <p style="font-weight:600">${esc(m.prompt)}</p>
+      ${codeCard("Flawed Java Solution", m.code, "java", "Java")}
+      <p style="font-weight:600;margin:14px 0 8px">Select ALL AP Reader deductions:</p>
+      ${m.options.map(o => {
+        const picked = !!mistakePicks[o.id];
+        let cls = ""; if (mistakeChecked) cls = o.isMistake ? (picked ? "correct-pick" : "missed-pick") : (picked ? "wrong-pick" : "");
+        return `<label class="mistake-opt ${cls}"><input type="checkbox" ${picked?'checked':''} ${mistakeChecked?'disabled':''} onchange="mistakePicks['${o.id}']=this.checked;">
+          <div><div style="font-weight:600">${esc(o.text)}</div>${mistakeChecked?`<div style="font-size:0.82rem;margin-top:4px;color:var(--text-muted)">${esc(o.why)}</div>`:''}</div></label>`;
+      }).join("")}
+      <div style="display:flex;gap:10px;margin-top:12px">
+        ${!mistakeChecked?`<button class="btn" onclick="mistakeChecked=true;csaState.mistakesDone['${m.id}']=true;saveJSON(CSA_KEY,csaState);render();">Check Answer</button>`:`<button class="btn secondary" onclick="navTo('mistakeView','${m.id}')">Retry</button>`}
+        <button class="btn secondary" onclick="navTo('mistakeList')">All Mistakes</button>
+      </div>
+      ${mistakeChecked?`<div class="compare-box model" style="margin-top:14px"><h5>Corrected Full-Credit Code</h5>${codeCard("Fixed Java", m.corrected, "java", "Java")}</div>`:''}
+    </div>`;
+  }
+}
+
+function startCsaMock(id) {
+  activeId = id; activeQIdx = 0;
+  const ex = CSA_MOCKS.find(x => x.id === id);
+  if (!csaState.mockDrafts[id]) { csaState.mockDrafts[id] = { answers: ex.questions.map(()=>""), flags: ex.questions.map(()=>false) }; saveJSON(CSA_KEY, csaState); }
+  startTimer(90 * 60);
+  view = "mockExam";
+  render();
+}
+function submitCsaMock(auto) {
+  const exec = () => {
+    stopTimer();
+    const ex = CSA_MOCKS.find(x => x.id === activeId);
+    const d = csaState.mockDrafts[activeId];
+    const checks = {}; let max = 0;
+    ex.questions.forEach((q, qi) => { max += q.rubric.length; q.rubric.forEach((_, ri) => checks[`${qi}_${ri}`] = false); });
+    csaState.mockResults[activeId] = { answers: [...d.answers], checks, score: 0, max, elapsed: elapsedSec };
+    saveJSON(CSA_KEY, csaState);
+    view = "mockFeedback"; render();
+  };
+  if (auto) exec(); else showConfirm("Submit Mock Exam?", "Proceed to rubric self-grading and solution comparison.", exec);
+}
+function toggleCsaCheck(id, k, val) {
+  const r = csaState.mockResults[id]; r.checks[k] = val;
+  r.score = Object.values(r.checks).filter(Boolean).length;
+  saveJSON(CSA_KEY, csaState);
+  const s = document.getElementById("csaScoreBig"); if (s) s.textContent = `${r.score} / ${r.max}`;
+}
+
+render();
+</script>
+</body>
+</html>
