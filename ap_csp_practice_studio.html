@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP CSP Practice Studio — Bluebook Simulator</title>
+<style>
+  :root {
+    --navy: #0e2a47;
+    --navy-light: #183d63;
+    --blue: #0057b8;
+    --blue-hover: #004494;
+    --blue-soft: #eef5fc;
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-alt: #f0f3f7;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --success: #15803d;
+    --success-bg: #f0fdf4;
+    --success-border: #86efac;
+    --warning: #b45309;
+    --warning-bg: #fffbeb;
+    --warning-border: #fcd34d;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: #fca5a5;
+    --code-bg: #0f172a;
+    --shadow: 0 2px 10px rgba(15,23,42,0.06);
+    --shadow-lg: 0 16px 40px rgba(15,23,42,0.18);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --zoom: 1;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); line-height: 1.5; min-height: 100vh;
+  }
+  button, input, textarea, select { font-family: inherit; }
+
+  /* Persistent Bluebook Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    background: var(--navy); color: #fff;
+    min-height: 60px; padding: 6px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+  }
+  .topbar-left, .topbar-center, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand-title { font-weight: 700; font-size: 0.98rem; letter-spacing: -0.01em; white-space: nowrap; }
+  .nav-btn {
+    background: transparent; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.24);
+    padding: 6px 10px; border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.45); }
+  .nav-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .nav-btn.ref-btn { background: #0057b8; border-color: #60a5fa; color: #fff; }
+  .nav-btn.sm { padding: 4px 8px; font-size: 0.75rem; }
+
+  .timer-box {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--navy-light); border: 1px solid rgba(255,255,255,0.22);
+    padding: 4px 8px; border-radius: 8px;
+    font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.88rem;
+  }
+  .timer-box.low { background: #7f1d1d; border-color: #ef4444; }
+
+  .zoom-scope { font-size: calc(1rem * var(--zoom)); }
+  .app-shell { max-width: 1380px; margin: 0 auto; padding: 24px 20px 92px; }
+  .app-shell.split-shell { max-width: 100%; padding: 0 0 74px; }
+
+  /* Cards & Buttons */
+  .section-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;
+  }
+  .section-header h2 { margin: 0; font-size: 1.35rem; color: var(--navy); }
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px;
+  }
+  .item-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+  }
+  .item-card h3 { margin: 0; font-size: 1.03rem; color: var(--navy); }
+  .item-card p { margin: 0; font-size: 0.86rem; color: var(--text-muted); flex: 1; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 700; }
+  .tag {
+    background: var(--surface-alt); color: var(--text-muted); padding: 2px 8px;
+    border-radius: 6px; border: 1px solid var(--border-light);
+  }
+  .tag.done { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .tag.qtype { background: var(--blue-soft); color: var(--blue); border-color: #bfdbfe; }
+  .tag.warn { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--blue); color: #fff; border: 1px solid var(--blue);
+    padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .btn:hover { background: var(--blue-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.secondary { background: var(--surface); color: var(--navy); border: 1px solid var(--border); }
+  .btn.secondary:hover { background: var(--surface-alt); }
+  .btn.success { background: var(--success); border-color: var(--success); }
+  .btn.danger { background: var(--danger); border-color: var(--danger); }
+  .btn.sm { padding: 6px 11px; font-size: 0.8rem; }
+
+  /* Split Layout */
+  .split-layout {
+    display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    min-height: calc(100vh - 134px);
+  }
+  .pane-left {
+    background: var(--surface); border-right: 1px solid var(--border); padding: 20px 24px; overflow-y: auto;
+  }
+  .pane-right {
+    background: var(--bg); padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column;
+  }
+  @media (max-width: 960px) {
+    .split-layout { grid-template-columns: 1fr; }
+    .pane-left { border-right: none; border-bottom: 2px solid var(--border); }
+  }
+
+  /* Code Blocks */
+  .code-card {
+    background: var(--code-bg); color: #e2e8f0; border-radius: 9px;
+    overflow: hidden; border: 1px solid #1e293b; margin: 12px 0;
+  }
+  .code-head {
+    background: #1e293b; color: #cbd5e1; font-size: 0.74rem; font-weight: 700;
+    padding: 6px 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .code-body {
+    overflow-x: auto; padding: 10px 0; font-family: var(--font-mono); font-size: 0.85em; line-height: 1.5;
+  }
+  .code-line { display: flex; padding: 0 12px; white-space: pre; }
+  .ln { min-width: 28px; padding-right: 12px; color: #64748b; text-align: right; user-select: none; flex-shrink: 0; }
+  .tok-kw { color: #93c5fd; font-weight: 600; }
+  .tok-str { color: #86efac; }
+  .tok-num { color: #fcd34d; }
+  .tok-cmt { color: #94a3b8; font-style: italic; }
+
+  /* Response Textarea */
+  .csp-textarea {
+    width: 100%; min-height: 230px; flex: 1; padding: 14px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-family: var(--font-sans); font-size: 0.94em; line-height: 1.55;
+    background: #fff; color: var(--text); resize: vertical;
+  }
+  .csp-textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,87,184,0.16); }
+  .editor-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.8rem; color: var(--text-muted); }
+
+  /* Question Meta */
+  .q-meta {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px dashed var(--border);
+  }
+  .q-num-badge { background: var(--navy); color: #fff; font-weight: 700; font-size: 0.8rem; padding: 4px 10px; border-radius: 6px; }
+  .flag-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); cursor: pointer; user-select: none; }
+
+  /* Collapsible Walkthrough Callouts */
+  details.callout { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 12px; overflow: hidden; }
+  details.callout summary { padding: 11px 14px; font-weight: 700; font-size: 0.9rem; color: var(--navy); background: var(--surface-alt); cursor: pointer; user-select: none; }
+  details.callout .callout-body { padding: 12px 15px; font-size: 0.9em; border-top: 1px solid var(--border-light); }
+  details.callout.credit summary { background: var(--success-bg); color: var(--success); }
+
+  /* Footer Navigator */
+  .exam-footer {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 66px;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+    z-index: 45; box-shadow: 0 -2px 12px rgba(15,23,42,0.06);
+  }
+  .footer-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 72vw; overflow-x: auto; padding: 4px 0; }
+  .nav-q-btn {
+    padding: 5px 10px; border-radius: 6px; border: 2px solid var(--border);
+    background: var(--surface); font-weight: 700; font-size: 0.78rem; cursor: pointer; white-space: nowrap;
+  }
+  .nav-q-btn.answered { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+  .nav-q-btn.flagged { box-shadow: inset 0 0 0 2px var(--warning); }
+  .nav-q-btn.current { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* Feedback & Comparison */
+  .summary-banner {
+    background: var(--navy); color: #fff; border-radius: 14px; padding: 22px 26px; margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+  }
+  .summary-banner h2 { margin: 0 0 6px; font-size: 1.4rem; }
+  .summary-banner p { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
+  .score-pill {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24);
+    padding: 10px 18px; border-radius: 12px; text-align: center; min-width: 145px;
+  }
+  .score-pill .big { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+  .score-pill .sub { font-size: 0.72rem; color: #cbd5e1; text-transform: uppercase; }
+
+  .feedback-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow);
+  }
+  .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin: 12px 0; }
+  .compare-box { border-radius: 9px; padding: 12px 14px; border: 1px solid var(--border-light); background: var(--surface-alt); font-size: 0.88rem; }
+  .compare-box.model { background: var(--success-bg); border-color: var(--success-border); }
+  .compare-box.nearmiss { background: var(--danger-bg); border-color: var(--danger-border); }
+  .compare-box h5 { margin: 0 0 6px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .compare-box.model h5 { color: var(--success); }
+  .compare-box.nearmiss h5 { color: var(--danger); }
+
+  .rubric-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 12px 15px; margin-top: 12px; }
+  .rubric-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-light); font-size: 0.88rem; cursor: pointer; }
+  .rubric-item:last-child { border-bottom: none; }
+  .rubric-item input { margin-top: 3px; width: 16px; height: 16px; }
+
+  /* Find the Mistake */
+  .mistake-opt {
+    display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px;
+    border: 1.5px solid var(--border); border-radius: 9px; background: var(--surface); margin-bottom: 10px; cursor: pointer;
+  }
+  .mistake-opt:hover { border-color: var(--blue); background: var(--blue-soft); }
+  .mistake-opt.correct-pick { border-color: var(--success); background: var(--success-bg); }
+  .mistake-opt.wrong-pick { border-color: var(--danger); background: var(--danger-bg); }
+  .mistake-opt.missed-pick { border-color: var(--warning); background: var(--warning-bg); }
+
+  /* MCQ Setup & Filters */
+  .setup-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px 24px; box-shadow: var(--shadow); margin-bottom: 20px;
+  }
+  .unit-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 14px 0;
+  }
+  .unit-chip {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border: 1.5px solid var(--border); border-radius: 9px; background: var(--surface); cursor: pointer;
+    font-size: 0.86rem; font-weight: 600; transition: border-color 0.12s, background 0.12s;
+  }
+  .unit-chip:hover { border-color: var(--blue); }
+  .unit-chip.checked { border-color: var(--blue); background: var(--blue-soft); color: var(--navy); }
+  .unit-chip input { width: 16px; height: 16px; accent-color: var(--blue); }
+
+  /* MCQ Choice Row with Bluebook Answer Eliminator */
+  .mcq-choice-row {
+    display: flex; align-items: stretch; gap: 8px; margin-bottom: 10px;
+  }
+  .mcq-choice {
+    flex: 1; display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+    background: var(--surface); cursor: pointer; text-align: left; font-size: 0.92rem;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .mcq-choice:hover { border-color: var(--blue); background: var(--blue-soft); }
+  .mcq-choice.selected { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue); }
+  .mcq-choice.eliminated { opacity: 0.48; text-decoration: line-through; background: var(--surface-alt); }
+  .mcq-choice.is-correct { border-color: var(--success); background: var(--success-bg); }
+  .mcq-choice.is-wrong { border-color: var(--danger); background: var(--danger-bg); }
+  .choice-letter {
+    min-width: 28px; height: 28px; border-radius: 999px;
+    border: 1.5px solid var(--border); display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.82rem; color: var(--navy); background: #fff; flex-shrink: 0;
+  }
+  .mcq-choice.selected .choice-letter { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .mcq-choice.is-correct .choice-letter { background: var(--success); border-color: var(--success); color: #fff; }
+  .mcq-choice.is-wrong .choice-letter { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .elim-btn {
+    width: 38px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--text-muted); font-weight: 700; font-size: 0.82rem; cursor: pointer; flex-shrink: 0;
+    text-decoration: line-through;
+  }
+  .elim-btn:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
+  .elim-btn.active { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+
+  .explain-box {
+    border-radius: 10px; padding: 14px 16px; margin-top: 14px; font-size: 0.88rem;
+    border: 1px solid var(--border); background: var(--surface-alt);
+  }
+  .explain-box.good { background: var(--success-bg); border-color: var(--success-border); }
+  .explain-box.bad { background: var(--danger-bg); border-color: var(--danger-border); }
+
+  .unit-breakdown-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 12px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border-light);
+    margin-bottom: 8px; font-size: 0.88rem;
+  }
+  .bar-track { flex: 1; height: 8px; border-radius: 999px; background: #cbd5e1; overflow: hidden; max-width: 240px; }
+  .bar-fill { height: 100%; background: var(--blue); border-radius: 999px; }
+  .bar-fill.high { background: var(--success); }
+  .bar-fill.low { background: var(--danger); }
+
+  /* Reference Drawer & Modal */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.46); z-index: 90;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-card {
+    background: var(--surface); border-radius: 14px; max-width: 860px; width: 100%;
+    max-height: 88vh; overflow-y: auto; padding: 22px 26px; box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border);
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border-light); padding-bottom: 10px; margin-bottom: 14px;
+  }
+  .modal-head h3 { margin: 0; color: var(--navy); font-size: 1.15rem; }
+  .ex-table { width: 100%; border-collapse: collapse; font-size: 0.84em; margin: 10px 0; }
+  .ex-table th, .ex-table td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  .ex-table th { background: var(--surface-alt); color: var(--navy); font-weight: 700; }
+  .ex-table code { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-alt); padding: 1px 4px; border-radius: 4px; }
+
+  .hidden { display: none !important; }
+  .muted { color: var(--text-muted); }
+
+  @media print {
+    .topbar, .exam-footer, .no-print { display: none !important; }
+    body { background: #fff; }
+    .app-shell { padding: 0; }
+    .feedback-card, .summary-banner { box-shadow: none; break-inside: avoid; border: 1px solid #cbd5e1; }
+    .summary-banner { background: #f1f5f9 !important; color: #0f172a !important; }
+    .summary-banner p, .score-pill .sub { color: #334155 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+<main class="app-shell zoom-scope" id="app"></main>
+<footer class="exam-footer hidden" id="examFooter"></footer>
+<div id="modalRoot"></div>
+
+<script>
+// ============================================================================
+//  STATE & PERSISTENCE (ZERO EXTERNAL DEPENDENCIES)
+// ============================================================================
+const STORAGE_KEY = "ap_csp_practice_studio_v2";
+const defaultState = {
+  wtDone: {},
+  examDrafts: {},
+  examResults: {},
+  mistakesDone: {},
+  mcqStats: { answered: 0, correct: 0, byUnit: {} }
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(defaultState));
+    const parsed = JSON.parse(raw);
+    return { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
+  } catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+let state = loadState();
+let view = "mcqSetup"; // wtList | wtView | examList | examView | examFeedback | mistakeList | mistakeView | mcqSetup | mcqSession | mcqResults
+let activeId = null;
+let activeQIdx = 0;
+let showFullCtx = false;
+let zoomLevel = 1;
+
+// Timer state
+let timerInt = null;
+let timerPaused = false;
+let timerHidden = false;
+let untimed = false;
+let remainingSec = 3600;
+let elapsedSec = 0;
+
+// Find the Mistake scratch state
+let mistakePicks = {};
+let mistakeChecked = false;
+
+// MCQ session state
+let mcqSelectedUnits = [1,2,3,4,5,6,7,8,9,10];
+let mcqShuffle = true;
+let mcqMode = "practice"; // "practice" (instant feedback) | "quiz" (timed end-of-quiz)
+let mcqQueue = [];
+let mcqIdx = 0;
+let mcqAnswers = {};      // qId -> choiceIndex
+let mcqChecked = {};      // qId -> boolean (for practice mode)
+let mcqEliminated = {};   // qId -> { 0:bool, 1:bool, 2:bool, 3:bool }
+let mcqFlags = {};        // qId -> boolean
+
+function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+function fmtTime(sec) {
+  const s = Math.max(0, sec);
+  return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+}
+function startTimer(sec, onExpire) {
+  stopTimer();
+  remainingSec = sec;
+  elapsedSec = 0;
+  timerPaused = false;
+  timerInt = setInterval(() => {
+    if (timerPaused) return;
+    elapsedSec++;
+    if (!untimed) {
+      remainingSec = Math.max(0, remainingSec - 1);
+      updateTimerUI();
+      if (remainingSec === 0) { stopTimer(); onExpire(); }
+    }
+  }, 1000);
+}
+function updateTimerUI() {
+  const t = document.getElementById("timerReadout");
+  const b = document.getElementById("timerBox");
+  const p = document.getElementById("pauseBtn");
+  if (!t || !b) return;
+  if (untimed) { t.textContent = "Untimed"; b.classList.remove("low"); }
+  else if (timerHidden) { t.textContent = "••:••"; b.classList.remove("low"); }
+  else { t.textContent = fmtTime(remainingSec); b.classList.toggle("low", remainingSec <= 180); }
+  if (p) p.textContent = timerPaused ? "Resume" : "Pause";
+}
+function togglePause() { timerPaused = !timerPaused; updateTimerUI(); }
+function toggleHideTimer() { timerHidden = !timerHidden; updateTimerUI(); }
+function toggleUntimed() { untimed = !untimed; updateTimerUI(); }
+function adjustZoom(delta) {
+  zoomLevel = Math.min(1.26, Math.max(0.84, +(zoomLevel + delta).toFixed(2)));
+  document.documentElement.style.setProperty("--zoom", zoomLevel);
+}
+
+// Utilities
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function wordCount(s) { return (s || "").trim() ? s.trim().split(/\s+/).length : 0; }
+function highlightCode(code, lang) {
+  let s = esc(code);
+  const strs = [];
+  s = s.replace(/("[^"]*"|'[^']*')/g, m => { strs.push(`<span class="tok-str">${m}</span>`); return `___STR_${strs.length-1}___`; });
+  s = s.replace(/(\/\/.*)/g, '<span class="tok-cmt">$1</span>');
+  if (lang === "pseudo") {
+    s = s.replace(/\b(PROCEDURE|RETURN|IF|ELSE|REPEAT|UNTIL|TIMES|FOR|EACH|IN|DISPLAY|INPUT|APPEND|INSERT|REMOVE|LENGTH|MOD|AND|OR|NOT|RANDOM|true|false)\b/g, '<span class="tok-kw">$1</span>');
+  } else {
+    s = s.replace(/\b(var|let|const|function|for|while|if|else|return|true|false|onEvent|appendItem|removeItem|setText|getText|getNumber)\b/g, '<span class="tok-kw">$1</span>');
+  }
+  s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+  s = s.replace(/___STR_(\d+)___/g, (_, i) => strs[i]);
+  return s;
+}
+function codeCard(title, code, lang, badgeText) {
+  const lines = highlightCode(code, lang).split("\n").map((ln, idx) =>
+    `<div class="code-line"><span class="ln">${idx+1}</span><span>${ln || " "}</span></div>`
+  ).join("");
+  return `<div class="code-card"><div class="code-head"><span>${esc(title)}</span><span>${esc(badgeText || lang.toUpperCase())}</span></div><div class="code-body">${lines}</div></div>`;
+}
+function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
+function showConfirm(title, body, onOk) {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card" style="max-width:460px">
+        <div class="modal-head"><h3>${esc(title)}</h3><button class="btn secondary sm" onclick="closeModal()">✕</button></div>
+        <p class="muted" style="margin:0 0 18px">${esc(body)}</p>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button class="btn secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn danger" id="confirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("confirmOkBtn").onclick = () => { closeModal(); onOk(); };
+}
+
+function openRefSheet() {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card">
+        <div class="modal-head"><h3>AP CSP Exam Reference Sheet (Pseudocode)</h3><button class="btn secondary sm" onclick="closeModal()">Close</button></div>
+        <div style="background:var(--blue-soft);border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:0.86rem;margin-bottom:12px">
+          <strong>Key Exam Reminder:</strong> Lists in AP Pseudocode are <strong>1-indexed</strong>! The first element is <code>list[1]</code> and the last element is <code>list[LENGTH(list)]</code>.
+        </div>
+        <table class="ex-table">
+          <tr><th style="width:32%">Instruction</th><th>Meaning</th></tr>
+          <tr><td><code>a ← expression</code></td><td>Assigns the value of <code>expression</code> to variable <code>a</code>.</td></tr>
+          <tr><td><code>DISPLAY(expression)</code></td><td>Displays the value of <code>expression</code>, followed by a space.</td></tr>
+          <tr><td><code>INPUT()</code></td><td>Accepts a value from the user and returns the input value.</td></tr>
+          <tr><td><code>a MOD b</code></td><td>Evaluates to the remainder when <code>a</code> is divided by <code>b</code>.</td></tr>
+          <tr><td><code>RANDOM(a, b)</code></td><td>Returns a random integer from <code>a</code> to <code>b</code>, inclusive.</td></tr>
+          <tr><td><code>a = b</code>, <code>a ≠ b</code>, <code>&gt;</code>, <code>&lt;</code>, <code>≥</code>, <code>≤</code></td><td>Relational operators returning Boolean <code>true</code> or <code>false</code>.</td></tr>
+          <tr><td><code>NOT cond</code>, <code>c1 AND c2</code>, <code>c1 OR c2</code></td><td>Logical operators for Boolean expressions.</td></tr>
+          <tr><td><code>IF(cond) { ... } ELSE { ... }</code></td><td>Selection: executes first block if true, otherwise ELSE block.</td></tr>
+          <tr><td><code>REPEAT n TIMES { ... }</code></td><td>Executes the block <code>n</code> times.</td></tr>
+          <tr><td><code>REPEAT UNTIL(cond) { ... }</code></td><td>Loops until <code>cond</code> evaluates to <code>true</code> (checks before each iteration).</td></tr>
+          <tr><td><code>list ← [v1, v2, v3]</code></td><td>Creates a 1-indexed list. <code>list[1]</code> is <code>v1</code>.</td></tr>
+          <tr><td><code>APPEND(list, value)</code></td><td>Adds <code>value</code> to the end of <code>list</code> (increases length by 1).</td></tr>
+          <tr><td><code>INSERT(list, i, value)</code></td><td>Inserts <code>value</code> at index <code>i</code>, shifting elements at <code>≥ i</code> right.</td></tr>
+          <tr><td><code>REMOVE(list, i)</code></td><td>Removes element at index <code>i</code>, shifting elements at <code>&gt; i</code> left.</td></tr>
+          <tr><td><code>LENGTH(list)</code></td><td>Returns the number of elements currently in <code>list</code>.</td></tr>
+          <tr><td><code>FOR EACH item IN list { ... }</code></td><td>Iterates through every element of <code>list</code> in order.</td></tr>
+          <tr><td><code>PROCEDURE name(p1, p2) { ... RETURN(v) }</code></td><td>Defines a procedure with parameters and optional return value.</td></tr>
+        </table>
+      </div>
+    </div>`;
+}
+
+function navTo(targetView, id) {
+  stopTimer();
+  view = targetView;
+  if (id !== undefined) activeId = id;
+  showFullCtx = false;
+  if (targetView === "wtView") { state.wtDone[activeId] = true; saveState(); }
+  if (targetView === "mistakeView") { mistakePicks = {}; mistakeChecked = false; }
+  render();
+}
+
+// ============================================================================
+//  CODE.ORG AP CSP UNITS & 50 AP PSEUDOCODE / CONCEPT MCQs (5 PER UNIT)
+// ============================================================================
+const CSP_UNITS = [
+  { id: 1, name: "Unit 1: Digital Information" },
+  { id: 2, name: "Unit 2: The Internet" },
+  { id: 3, name: "Unit 3: Intro to App Design" },
+  { id: 4, name: "Unit 4: Variables, Conditionals, and Functions" },
+  { id: 5, name: "Unit 5: Data" },
+  { id: 6, name: "Unit 6: Lists, Loops, and Traversals" },
+  { id: 7, name: "Unit 7: Parameters, Return, and Libraries" },
+  { id: 8, name: "Unit 8: Cybersecurity and Global Impacts" },
+  { id: 9, name: "Unit 9: Create PT Prep" },
+  { id: 10, name: "Unit 10: Algorithms" }
+];
+
+const CSP_MCQS = [
+  // UNIT 1: Digital Information
+  { id:"u1q1", unit:1, q:"What is the decimal (base-10) equivalent of the 8-bit binary number 00101101?", code:null,
+    choices:["37","45","53","90"], ans:1,
+    exp:"Place values with 1s are 32 + 8 + 4 + 1 = 45. Option A omits 8; Option C adds 16 instead of 8; Option D shifts left by 1 bit (multiplying by 2)." },
+  { id:"u1q2", unit:1, q:"Which of the following is the minimum number of bits needed to uniquely represent 60 different items?", code:null,
+    choices:["5 bits","6 bits","7 bits","8 bits"], ans:1,
+    exp:"2^5 = 32 (too few), while 2^6 = 64 (enough for 60 items). Using 7 or 8 bits works but is not the minimum." },
+  { id:"u1q3", unit:1, q:"A museum digitizes a painting using lossless compression instead of lossy compression. What is the main advantage?", code:null,
+    choices:["The file size is always smaller than with lossy compression.","The exact original pixel data can be fully reconstructed.","The image loads faster on low-bandwidth connections.","Colors outside the RGB range are automatically removed."], ans:1,
+    exp:"Lossless compression preserves all original data so it can be restored bit-for-bit. Lossy compression typically produces smaller files by permanently discarding some detail." },
+  { id:"u1q4", unit:1, q:"An integer variable stored in 4 bits holds 1111 (15). Adding 1 produces 0000 instead of 16. What is this called?", code:null,
+    choices:["Round-off error","Overflow error","Abstraction","Sampling error"], ans:1,
+    exp:"An overflow error occurs when a calculation produces a value outside the range representable with the fixed number of bits." },
+  { id:"u1q5", unit:1, q:"Which statement accurately compares ASCII and analog audio sampling?", code:null,
+    choices:["ASCII stores sound waves directly in base-16.","Increasing the sampling rate of analog audio improves fidelity but increases file size.","Analog signals can be stored completely without any approximation using 8 bits.","ASCII uses lossy compression to represent letters."], ans:1,
+    exp:"More samples per second better approximate a continuous analog wave, creating higher fidelity and larger files." },
+
+  // UNIT 2: The Internet
+  { id:"u2q1", unit:2, q:"Why is the Internet considered fault tolerant?", code:null,
+    choices:["Every device connects directly to a single central server.","Multiple redundant routing paths allow packets to reroute if a link fails.","All websites use the exact same IP address.","Packets are always sent in alphabetical order."], ans:1,
+    exp:"Redundant paths between routers let data bypass failed nodes or cables and still reach its destination." },
+  { id:"u2q2", unit:2, q:"Which protocol is primarily responsible for breaking data into packets and ensuring reliable, ordered reassembly?", code:null,
+    choices:["HTTP","DNS","TCP","CSS"], ans:2,
+    exp:"TCP (Transmission Control Protocol) tracks packet sequence numbers and requests retransmission of missing packets. DNS translates domain names to IP addresses; HTTP handles web requests." },
+  { id:"u2q3", unit:2, q:"What is the primary role of the Domain Name System (DNS)?", code:null,
+    choices:["Encrypting passwords during online banking","Translating human-readable domain names into IP addresses","Assigning MAC addresses to Wi-Fi routers","Blocking spam emails automatically"], ans:1,
+    exp:"DNS maps names like example.org to numeric IP addresses so browsers can locate servers." },
+  { id:"u2q4", unit:2, q:"Which protocol secures web traffic by encrypting communication between a browser and a web server?", code:null,
+    choices:["HTTPS","SMTP","UDP","FTP"], ans:0,
+    exp:"HTTPS wraps HTTP inside TLS/SSL encryption. UDP is unencrypted and does not guarantee delivery order." },
+  { id:"u2q5", unit:2, q:"When a large video is sent over the Internet, how does packet switching transmit it?", code:null,
+    choices:["As one continuous unbroken stream reserved solely for the sender","Split into small packets that may take different routes and be reassembled at the destination","Copied onto a single DNS server until downloaded","Sent strictly over fiber-optic cables with no routers"], ans:1,
+    exp:"Packet switching breaks data into chunks (packets) that independently route across the network and are reassembled by TCP." },
+
+  // UNIT 3: Intro to App Design
+  { id:"u3q1", unit:3, q:"In an event-driven program, what triggers a block of code to execute?", code:null,
+    choices:["A user action or system event such as clicking a button","Every line executing strictly once from top to bottom regardless of user input","Deleting all variables before runtime","Compiling the program into binary"], ans:0,
+    exp:"Event-driven apps wait for events (clicks, key presses, timers) to invoke their associated event-handler code." },
+  { id:"u3q2", unit:3, q:"Which practice best supports iterative development and debugging when designing a new app?", code:null,
+    choices:["Write the entire app before testing any feature.","Build and test small incremental prototypes, gathering user feedback.","Remove all comments so the program runs faster.","Hardcode all outputs instead of using inputs."], ans:1,
+    exp:"Incremental development with early testing isolates bugs quickly and aligns the app with user needs." },
+  { id:"u3q3", unit:3, q:"A team documents screen IDs, inputs, and expected outputs before writing code. What is the main benefit?", code:null,
+    choices:["It automatically eliminates all syntax errors.","It clarifies requirements and helps teammates collaborate without conflicts.","It converts pseudocode to machine code.","It increases the bit depth of images."], ans:1,
+    exp:"Clear design documentation keeps everyone aligned on program behavior and UI components." },
+  { id:"u3q4", unit:3, q:"Which of the following is an example of a program OUTPUT?", code:null,
+    choices:["A user typing a city name into a text box","Tapping a microphone icon to record voice","Displaying a weather alert message on the screen","Pressing the spacebar to jump"], ans:2,
+    exp:"Displaying information on the screen is output produced by the program; typing, tapping, and key presses are inputs." },
+  { id:"u3q5", unit:3, q:"What is a primary benefit of pairing programmers during app design?", code:null,
+    choices:["Two programmers can catch logic errors earlier and share diverse perspectives.","Only one computer can ever exist per classroom.","It guarantees the program will run in O(1) time.","It removes the need for user testing."], ans:0,
+    exp:"Collaboration reduces bias and catches errors earlier through continuous review." },
+
+  // UNIT 4: Variables, Conditionals, and Functions
+  { id:"u4q1", unit:4, q:"What is displayed when the following AP Pseudocode executes?", code:`a ← 10\nb ← 4\na ← a + b\nb ← a - b\nDISPLAY(b)`,
+    choices:["4","6","10","14"], ans:2,
+    exp:"a becomes 10 + 4 = 14. Then b becomes 14 - 4 = 10. DISPLAY(b) outputs 10." },
+  { id:"u4q2", unit:4, q:"What is the value of result after running this code?", code:`score ← 82\nIF(score ≥ 90)\n{\n  result ← "A"\n}\nELSE\n{\n  IF(score ≥ 80)\n  {\n    result ← "B"\n  }\n  ELSE\n  {\n    result ← "C"\n  }\n}`,
+    choices:['"A"','"B"','"C"',"Nothing is assigned"], ans:1,
+    exp:"82 ≥ 90 is false, so it enters ELSE. 82 ≥ 80 is true, assigning \"B\" to result." },
+  { id:"u4q3", unit:4, q:"Which Boolean expression evaluates to true when x is 7?", code:null,
+    choices:["(x MOD 2 = 0) AND (x > 5)","(x MOD 2 = 0) OR (x < 5)","NOT (x MOD 2 = 0) AND (x > 5)","(x = 7) AND (x > 10)"], ans:2,
+    exp:"7 MOD 2 is 1, so (x MOD 2 = 0) is false; NOT false is true. 7 > 5 is true. true AND true evaluates to true." },
+  { id:"u4q4", unit:4, q:"What is displayed by the following code?", code:`x ← 17\ny ← x MOD 5\nDISPLAY(y)`,
+    choices:["2","3","3.4","12"], ans:0,
+    exp:"17 divided by 5 is 3 with a remainder of 2. MOD returns the remainder, so 2 is displayed." },
+  { id:"u4q5", unit:4, q:"What range of values can RANDOM(1, 6) + RANDOM(1, 6) produce?", code:null,
+    choices:["1 to 12 inclusive","2 to 12 inclusive","0 to 11 inclusive","2 to 10 inclusive"], ans:1,
+    exp:"The minimum is 1 + 1 = 2 and the maximum is 6 + 6 = 12, both inclusive." },
+
+  // UNIT 5: Data
+  { id:"u5q1", unit:5, q:"What is metadata in a dataset of photographs?", code:null,
+    choices:["The RGB values of every pixel in the photo","Information about the photo such as date taken, camera model, and GPS coordinates","A compressed ZIP copy of the image","The total number of computers on the Internet"], ans:1,
+    exp:"Metadata is data about data (timestamp, author, location, file size), not the core image content itself." },
+  { id:"u5q2", unit:5, q:"A scientist notices ice cream sales and swimming pool attendance rise together in July. What can be concluded?", code:null,
+    choices:["Eating ice cream causes people to swim.","Swimming causes people to crave ice cream.","There is a correlation, but correlation alone does not prove causation.","The dataset must be corrupted."], ans:2,
+    exp:"A third variable (hot weather) likely drives both. Correlation does not imply causation." },
+  { id:"u5q3", unit:5, q:"Which issue is most likely to cause bias in a machine-learning recommendation system?", code:null,
+    choices:["Using descriptive variable names","Training the model on an unrepresentative sample that excludes certain groups","Using lossless compression on text files","Adding comments to the training script"], ans:1,
+    exp:"Skewed or incomplete training data introduces systemic bias into predictions." },
+  { id:"u5q4", unit:5, q:"Before graphing a survey dataset, a student fixes 'NY', 'ny', and 'New York' so they all read 'NY'. What process is this?", code:null,
+    choices:["Data encryption","Data cleaning","Binary overflow","Packet routing"], ans:1,
+    exp:"Cleaning standardizes inconsistent entries so filtering, grouping, and visualization are accurate." },
+  { id:"u5q5", unit:5, q:"Why do open data initiatives benefit the public?", code:null,
+    choices:["They guarantee every citizen has zero privacy risk.","They allow researchers and citizens to analyze information, verify claims, and build helpful tools.","They encrypt all datasets so nobody can read them.","They eliminate the need for spreadsheets."], ans:1,
+    exp:"Open data promotes transparency, reproducibility, and civic innovation." },
+
+  // UNIT 6: Lists, Loops, and Traversals
+  { id:"u6q1", unit:6, q:"Remembering AP Pseudocode lists are 1-indexed, what is displayed?", code:`nums ← [10, 20, 30, 40]\nAPPEND(nums, 50)\nREMOVE(nums, 2)\nDISPLAY(nums[2])`,
+    choices:["10","20","30","40"], ans:2,
+    exp:"After APPEND(nums, 50), nums is [10, 20, 30, 40, 50]. REMOVE(nums, 2) removes 20, shifting 30 into index 2. DISPLAY(nums[2]) outputs 30." },
+  { id:"u6q2", unit:6, q:"What is displayed after the following loop completes?", code:`sum ← 0\nlist ← [2, 4, 6, 8]\nFOR EACH n IN list\n{\n  IF(n > 4)\n  {\n    sum ← sum + n\n  }\n}\nDISPLAY(sum)`,
+    choices:["6","12","14","20"], ans:2,
+    exp:"Only elements strictly greater than 4 are added: 6 + 8 = 14." },
+  { id:"u6q3", unit:6, q:"What does the following code display?", code:`count ← 1\nREPEAT UNTIL(count > 4)\n{\n  DISPLAY(count)\n  count ← count + 1\n}`,
+    choices:["1 2 3","1 2 3 4","1 2 3 4 5","2 3 4 5"], ans:1,
+    exp:"It displays 1, 2, 3, and 4. When count becomes 5, count > 4 is true and the loop stops." },
+  { id:"u6q4", unit:6, q:"After executing the snippet below, what is LENGTH(words)?", code:`words ← ["cat", "dog"]\nINSERT(words, 1, "bird")\nAPPEND(words, "fish")\nDISPLAY(LENGTH(words))`,
+    choices:["2","3","4","5"], ans:2,
+    exp:"Start with 2 items, INSERT adds 1 (now 3), APPEND adds 1 (now 4)." },
+  { id:"u6q5", unit:6, q:"What is the main advantage of storing 100 quiz scores in a list instead of 100 separate variables?", code:null,
+    choices:["A list uses no computer memory.","A list allows algorithms to traverse and update any number of scores using a single loop.","Lists automatically sort themselves in descending order.","Lists prevent all syntax errors."], ans:1,
+    exp:"Lists manage complexity by grouping related data so loops and procedures work on any dataset size." },
+
+  // UNIT 7: Parameters, Return, and Libraries
+  { id:"u7q1", unit:7, q:"What is displayed when the following AP Pseudocode runs?", code:`PROCEDURE doublePlus(n)\n{\n  RETURN(n * 2 + 1)\n}\nDISPLAY(doublePlus(4))`,
+    choices:["8","9","10","12"], ans:1,
+    exp:"n receives 4. 4 * 2 + 1 evaluates to 9 and is returned to DISPLAY." },
+  { id:"u7q2", unit:7, q:"Which benefit best describes procedural abstraction?", code:null,
+    choices:["It lets programmers call a named procedure without needing to know every internal implementation detail.","It makes programs run only on mobile devices.","It replaces all lists with integers.","It automatically fixes infinite loops."], ans:0,
+    exp:"Procedural abstraction hides complex internal details behind a clear name and parameter interface, supporting reuse and readability." },
+  { id:"u7q3", unit:7, q:"What value is assigned to ans?", code:`PROCEDURE mystery(a, b)\n{\n  IF(a > b)\n  {\n    RETURN(a - b)\n  }\n  RETURN(b - a)\n}\nans ← mystery(3, 10)`,
+    choices:["-7","3","7","13"], ans:2,
+    exp:"3 > 10 is false, so the second RETURN runs: 10 - 3 = 7." },
+  { id:"u7q4", unit:7, q:"Why do software engineers commonly import existing libraries?", code:null,
+    choices:["Libraries allow reusing tested procedures rather than rewriting common functionality from scratch.","Libraries guarantee zero bugs in every program.","Libraries eliminate the need to understand parameters.","Libraries remove all copyright rules."], ans:0,
+    exp:"Libraries speed up development and reduce errors by providing pre-written, documented procedures." },
+  { id:"u7q5", unit:7, q:"A programmer changes a procedure that displays a result internally to instead RETURN the result. What is the main advantage?", code:null,
+    choices:["The returned value can be stored in a variable, tested, or used in further calculations.","The procedure can no longer accept parameters.","The program uses twice as many global variables.","RETURN automatically prints to the screen twice."], ans:0,
+    exp:"Returning values makes procedures more flexible and reusable than directly displaying output." },
+
+  // UNIT 8: Cybersecurity and Global Impacts
+  { id:"u8q1", unit:8, q:"What is phishing?", code:null,
+    choices:["Using mathematical keys to encrypt email","Deceiving users into revealing sensitive information by masquerading as a trustworthy source","Backing up files to an external hard drive","Compressing audio files using MP3"], ans:1,
+    exp:"Phishing uses social engineering (fake emails or websites) to trick users into sharing passwords or financial data." },
+  { id:"u8q2", unit:8, q:"Which authentication method is an example of multifactor authentication (MFA)?", code:null,
+    choices:["Typing your password twice","Entering a password and a one-time code sent to your phone","Using a 4-digit PIN instead of a word","Saving your password in a text file"], ans:1,
+    exp:"MFA combines at least two independent factors (something you know + something you have/are)." },
+  { id:"u8q3", unit:8, q:"What is the primary difference between symmetric and public-key (asymmetric) encryption?", code:null,
+    choices:["Symmetric uses one shared key for both encrypting and decrypting; public-key uses a public key to encrypt and a private key to decrypt.","Symmetric encryption cannot encrypt numbers.","Public-key encryption requires mailing a USB drive.","Only symmetric encryption works on the Internet."], ans:0,
+    exp:"Asymmetric encryption solves the key-exchange problem by separating the public encrypting key from the secret private decrypting key." },
+  { id:"u8q4", unit:8, q:"Which scenario best illustrates the 'digital divide'?", code:null,
+    choices:["A programmer choosing between Python and JavaScript","Students in rural areas lacking high-speed Internet access needed for online homework","A smartphone running out of battery","Two websites using different color themes"], ans:1,
+    exp:"The digital divide refers to unequal access to computing devices and reliable Internet across socioeconomic or geographic groups." },
+  { id:"u8q5", unit:8, q:"Why is crowdsourcing useful in computing?", code:null,
+    choices:["It lets large numbers of people contribute data, ideas, or funding via the Internet.","It automatically prevents phishing attacks.","It guarantees every user has identical hardware.","It replaces TCP with HTTP."], ans:0,
+    exp:"Crowdsourcing harnesses distributed human participation (e.g., citizen science, traffic reporting) to solve large problems." },
+
+  // UNIT 9: Create PT Prep
+  { id:"u9q1", unit:9, q:"On the AP CSP Create Performance Task, what does the Personalized Project Reference (PPR) contain?", code:null,
+    choices:["Complete screenshots of every line of code in the entire app","Specific student-selected code segments showing list creation/use and procedure definition/call (no comments)","The full written response answers prepared ahead of time","A video recording of the running program"], ans:1,
+    exp:"The PPR contains only the required code segments (without comments) for reference during the exam's FRQ section." },
+  { id:"u9q2", unit:9, q:"Which requirement must the student-developed procedure in the Create PT satisfy?", code:null,
+    choices:["It must contain at least one parameter that affects functionality, and an algorithm with sequencing, selection, and iteration.","It must be written in assembly language.","It must contain zero loops.","It must never be called inside the program."], ans:0,
+    exp:"The rubric requires a parameter that changes behavior plus sequencing, selection, and iteration inside the procedure." },
+  { id:"u9q3", unit:9, q:"Why must students remove comments from the code screenshots placed into their PPR?", code:null,
+    choices:["Comments are forbidden on the exam so students cannot embed pre-written written-response answers.","Comments break AP Pseudocode syntax.","Comments make screenshots larger than 100 MB.","Code cannot run if comments exist."], ans:0,
+    exp:"College Board explicitly prohibits comments in PPR screenshots to ensure written responses are authored during the exam." },
+  { id:"u9q4", unit:9, q:"When asked how a list manages complexity on the exam, which answer earns credit?", code:null,
+    choices:["'Lists are cool and easy to use.'","'Without my list scoresList, I would need separate variables for every player score and repetitive IF statements; storing them in one list lets my loop process any number of scores.'","'A list is a type of hardware component.'","'Lists eliminate the need for any procedures.'"], ans:1,
+    exp:"Full credit names the specific list and contrasts using a list+loop with separate variables and repetitive code." },
+  { id:"u9q5", unit:9, q:"What should two test-case calls in a Create PT written response demonstrate?", code:null,
+    choices:["Two identical calls producing the same output","Two distinct calls that cause different code segments inside the procedure to execute","A call that causes a syntax error","A call to a built-in library function not in the PPR"], ans:1,
+    exp:"Effective test calls pass different arguments that exercise different branches (conditions) of the algorithm." },
+
+  // UNIT 10: Algorithms
+  { id:"u10q1", unit:10, q:"What is the maximum number of comparisons a binary search needs on a sorted list of 1,024 elements?", code:null,
+    choices:["10 or 11","100","512","1,024"], ans:0,
+    exp:"Binary search halves the remaining list each step. Since 2^10 = 1,024, it takes at most ~11 comparisons." },
+  { id:"u10q2", unit:10, q:"Which condition MUST be true to use binary search on a list?", code:null,
+    choices:["The list must contain only positive numbers.","The list must be sorted.","The list must have an even length.","The list must have no duplicate values."], ans:1,
+    exp:"Binary search relies on ordering to discard half of the search space after each comparison." },
+  { id:"u10q3", unit:10, q:"Which growth rate describes an algorithm that runs in reasonable time?", code:null,
+    choices:["n² (polynomial)","2ⁿ (exponential)","n! (factorial)","All of the above are unreasonable"], ans:0,
+    exp:"Polynomial-time algorithms (like n, n log n, n²) run in reasonable time; exponential (2ⁿ) and factorial (n!) do not." },
+  { id:"u10q4", unit:10, q:"What is a heuristic algorithm?", code:null,
+    choices:["An algorithm that always finds the exact optimal answer for every input","An approach that produces an approximate or 'good enough' solution in reasonable time when exact solutions are impractical","A sorting algorithm that only works on strings","A type of syntax error"], ans:1,
+    exp:"Heuristics trade guaranteed optimality for speed on hard problems (like the Traveling Salesperson Problem)." },
+  { id:"u10q5", unit:10, q:"Which statement accurately describes an undecidable problem?", code:null,
+    choices:["No algorithm can be constructed that always gives a correct yes-or-no answer for every possible input.","It can always be solved using binary search.","It only occurs in JavaScript.","It can be solved if you buy a faster CPU."], ans:0,
+    exp:"Undecidable problems (like the Halting Problem) have no general algorithm guaranteed to terminate with the right answer for all inputs." }
+];
+
+// ============================================================================
+//  FRQ DATA (5 WALKTHROUGHS, 10 PRACTICE EXAMS, 6 FIND THE MISTAKE)
+// ============================================================================
+const CSP_WALKTHROUGHS = [
+  { id:"w1", title:"Daily Step Goal Tracker", cat:"Program Design, Function & Purpose", summary:"Stores daily steps in a list and counts days meeting the goal.",
+    listCode:`var stepsList = [6500, 10200, 8400, 12100, 9500];\nonEvent("addBtn", "click", function() {\n  var newSteps = getNumber("stepsInput");\n  appendItem(stepsList, newSteps);\n  setText("outLabel", countGoalDays(stepsList, 10000));\n});`,
+    procCode:`function countGoalDays(list, goal) {\n  var count = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] >= goal) count = count + 1;\n  }\n  return count;\n}`,
+    callouts:[["List (Data Abstraction)","stepsList stores numeric daily step totals so any number of days can be processed without separate variables."],["Procedure & Parameters","countGoalDays(list, goal) keeps logic reusable for different step lists and goals."],["Iteration & Selection","The for loop visits each index and increments count when list[i] >= goal."]],
+    modelPrompt:"Explain how the list stepsList manages complexity in this program.",
+    modelAns:"Without stepsList, the program would need a separate variable for every day's steps (day1, day2, etc.) and separate if statements to check each one. Storing them in stepsList lets countGoalDays traverse any number of days using one loop." },
+  { id:"w2", title:"Cafeteria Menu Filter", cat:"Algorithm Development", summary:"Filters menu items by category using parallel lists.",
+    listCode:`var items = ["Salad", "Burger", "Fruit Cup", "Pasta"];\nvar types = ["veg", "meat", "veg", "veg"];\nonEvent("filterBtn", "click", function() {\n  setText("menuOut", getItemsByType(getText("typeDrop")));\n});`,
+    procCode:`function getItemsByType(targetType) {\n  var result = "";\n  for (var i = 0; i < items.length; i++) {\n    if (types[i] == targetType) result = result + items[i] + "\\n";\n  }\n  return result;\n}`,
+    callouts:[["Parallel Lists","items[i] and types[i] share index i to associate each dish with its type."],["Selection inside Iteration","Checks types[i] == targetType before appending items[i]."]],
+    modelPrompt:"Trace two calls to getItemsByType that execute different branches.",
+    modelAns:"getItemsByType(\"veg\") matches indices 0, 2, and 3, returning Salad, Fruit Cup, and Pasta. getItemsByType(\"dessert\") never matches, returning an empty string." },
+  { id:"w3", title:"Quiz Score Grader", cat:"Errors and Testing", summary:"Assigns a letter grade using boundary conditionals.",
+    listCode:`var scores = [88, 92, 75, 100];\nonEvent("calcBtn", "click", function() {\n  var s = getNumber("scoreIn");\n  appendItem(scores, s);\n  setText("gradeOut", letterGrade(s));\n});`,
+    procCode:`function letterGrade(score) {\n  if (score >= 90) return "A";\n  else if (score >= 80) return "B";\n  else return "C or below";\n}`,
+    callouts:[["Boundary Testing","Test exact cutoffs like 90, 80, and 79."],["Return Value","Returns a string displayed in gradeOut."]],
+    modelPrompt:"Identify a test case checking the boundary between B and C or below.",
+    modelAns:"score = 80 fails score >= 90, satisfies score >= 80, and returns \"B\". score = 79 fails both and returns \"C or below\"." },
+  { id:"w4", title:"Password Strength Checker", cat:"Data & Procedural Abstraction", summary:"Checks password length and scans a banned list.",
+    listCode:`var banned = ["1234", "password", "qwerty"];\nonEvent("checkBtn", "click", function() {\n  setText("status", checkPassword(getText("pwInput")));\n});`,
+    procCode:`function checkPassword(pw) {\n  if (pw.length < 8) return "Too short";\n  for (var i = 0; i < banned.length; i++) {\n    if (banned[i] == pw) return "Common password";\n  }\n  return "Strong";\n}`,
+    callouts:[["Early Return","Returning inside the loop stops checking once a banned match is found."],["List Abstraction","New banned passwords can be added to banned without editing checkPassword."]],
+    modelPrompt:"Explain what happens if pw is \"password\" (8 characters).",
+    modelAns:"pw.length < 8 is false (length is 8). The loop checks index 0 (false), then index 1 (\"password\" == \"password\", true), immediately returning \"Common password\"." },
+  { id:"w5", title:"Expense Budget Alert", cat:"Algorithm Development", summary:"Totals expenses in a list and warns when over budget.",
+    listCode:`var expenses = [12, 25, 8];\nonEvent("saveBtn", "click", function() {\n  appendItem(expenses, getNumber("costIn"));\n  setText("alertOut", checkBudget(expenses, 50));\n});`,
+    procCode:`function checkBudget(list, limit) {\n  var total = 0;\n  for (var i = 0; i < list.length; i++) total += list[i];\n  if (total > limit) return "Over budget: $" + total;\n  return "Under budget: $" + total;\n}`,
+    callouts:[["Accumulator Pattern","total starts at 0 and sums list[i] across all entries."],["Program Output","Displays a user-facing budget alert string."]],
+    modelPrompt:"Describe the user interaction and output produced.",
+    modelAns:"The user types a cost into costIn and clicks saveBtn. The app appends it to expenses, calls checkBudget(expenses, 50), and updates alertOut with the over/under budget message." }
+];
+
+function mkEx(id, title, purpose, listName, procName, listCode, procCode, m1, n1, m2, n2, m3, n3) {
+  return { id, title, purpose, listCode, procCode,
+    fullCtx:`// Full App Lab Program: ${title}\n${listCode}\n\n${procCode}`,
+    questions:[
+      { cat:"Program Design, Function & Purpose", prompt:`Describe the overall purpose of ${title} and how the user interacts with it.`, model:m1, near:n1, whyNear:"Too vague—misses concrete UI input/output.", rubric:["States overall app purpose.","Identifies specific UI input and resulting output."] },
+      { cat:"Data Abstraction (List)", prompt:`Explain how ${listName} manages complexity compared to separate variables.`, model:m2, near:n2, whyNear:"Generic definition not tied to this app.", rubric:[`Names ${listName} and its stored data.`,"Contrasts with separate variables and repetitive code."] },
+      { cat:"Algorithm & Errors/Testing", prompt:`Trace a specific call to ${procName} step-by-step.`, model:m3, near:n3, whyNear:"Gives outcome without input argument or condition trace.", rubric:[`Provides valid argument(s) for ${procName}.`,"Traces condition checks and return value."] }
+    ]
+  };
+}
+const CSP_EXAMS = [
+  mkEx("e1","Book Reading Log","Logs pages read and counts long sessions","pages","countLong",`var pages = [20,45,60];\nonEvent("logBtn","click",function(){\n  appendItem(pages,getNumber("pgIn"));\n  setText("out",countLong(pages,40));\n});`,`function countLong(list,minPg){\n  var c=0;\n  for(var i=0;i<list.length;i++) if(list[i]>=minPg) c++;\n  return c;\n}`,"Tracks reading sessions. User enters pages in pgIn, clicks logBtn, appends to pages, and sees long sessions in out.","It saves book numbers.","pages holds all sessions so countLong loops over any count instead of p1, p2, p3.","Lists are easier than variables.","countLong([20,45,60],40): 20 false, 45 true (c=1), 60 true (c=2). Returns 2.","Returns long sessions."),
+  mkEx("e2","Water Intake Monitor","Tracks daily water in ounces","ozList","totalWater",`var ozList=[16,12,20];\nonEvent("addOz","click",function(){\n  appendItem(ozList,getNumber("ozIn"));\n  setText("totalLbl",totalWater(ozList));\n});`,`function totalWater(list){\n  var sum=0;\n  for(var i=0;i<list.length;i++) sum+=list[i];\n  return sum;\n}`,"Logs water ounces. Typing in ozIn and clicking addOz appends to ozList and shows total in totalLbl.","Shows water.","ozList groups all entries so one loop sums any number of drinks.","Without a list it is longer.","totalWater([16,12,20]) adds 16+12+20 and returns 48.","Adds the numbers."),
+  mkEx("e3","Flashcard Accuracy","Counts correct flashcard answers","results","countCorrect",`var results=["yes","no","yes"];\nonEvent("saveRes","click",function(){\n  appendItem(results,getText("ansDrop"));\n  setText("accLbl",countCorrect(results));\n});`,`function countCorrect(list){\n  var h=0;\n  for(var i=0;i<list.length;i++) if(list[i]=="yes") h++;\n  return h;\n}`,"Tracks flashcard accuracy using ansDrop and saveRes, updating accLbl.","Counts quiz answers.","results stores all attempts so countCorrect scans them without separate variables.","Lists store strings.","countCorrect([\"yes\",\"no\",\"yes\"]) matches indices 0 and 2, returning 2.","Checks right answers."),
+  mkEx("e4","Temp High Finder","Finds highest recorded temperature","temps","findMax",`var temps=[72,85,79];\nonEvent("recBtn","click",function(){\n  appendItem(temps,getNumber("tIn"));\n  setText("maxLbl",findMax(temps));\n});`,`function findMax(list){\n  var m=list[0];\n  for(var i=1;i<list.length;i++) if(list[i]>m) m=list[i];\n  return m;\n}`,"Records temperatures from tIn on recBtn click and displays max in maxLbl.","Weather app.","temps holds all readings so findMax compares any number in one loop.","Keeps code neat.","findMax([72,85,79]): m=72, 85>72 updates m=85, 79>85 false. Returns 85.","Returns biggest."),
+  mkEx("e5","Grocery Price Checker","Counts items above $5","prices","countExp",`var prices=[3.5,8,12.25];\nonEvent("addPrice","click",function(){\n  appendItem(prices,getNumber("pIn"));\n  setText("expLbl",countExp(prices,5));\n});`,`function countExp(list,lim){\n  var c=0;\n  for(var i=0;i<list.length;i++) if(list[i]>lim) c++;\n  return c;\n}`,"Counts items over $5. User enters price in pIn and clicks addPrice to update expLbl.","Shopping app.","prices stores every item cost so countExp checks all of them with one loop.","Stores prices.","countExp([3.5,8,12.25],5): 3.5 false, 8 true, 12.25 true. Returns 2.","Counts expensive items."),
+  mkEx("e6","Playlist Search","Searches playlist for a song title","songs","hasSong",`var songs=["Halo","Stay","Run"];\nonEvent("findBtn","click",function(){\n  setText("resLbl",hasSong(songs,getText("sIn")));\n});`,`function hasSong(list,t){\n  for(var i=0;i<list.length;i++) if(list[i]==t) return "Found";\n  return "Not found";\n}`,"Searches playlist using sIn and findBtn, outputting Found/Not found to resLbl.","Music app.","songs keeps all titles so adding songs requires zero loop edits.","Good for music.","hasSong([\"Halo\",\"Stay\",\"Run\"],\"Stay\") matches index 1 and returns \"Found\".","Says if found."),
+  mkEx("e7","Study Timer Average","Computes average study minutes","mins","getAvg",`var mins=[30,45,60];\nonEvent("logM","click",function(){\n  appendItem(mins,getNumber("mIn"));\n  setText("avgLbl",getAvg(mins));\n});`,`function getAvg(list){\n  var s=0;\n  for(var i=0;i<list.length;i++) s+=list[i];\n  return s/list.length;\n}`,"Tracks study sessions from mIn on logM click and displays average in avgLbl.","Study app.","mins holds all durations so getAvg uses list.length dynamically.","Needed for average.","getAvg([30,45,60]) sums to 135, divides by 3, returns 45.","Finds average."),
+  mkEx("e8","Attendance Checker","Counts absent days","statusList","countAbs",`var statusList=["P","A","P","A"];\nonEvent("markBtn","click",function(){\n  appendItem(statusList,getText("stDrop"));\n  setText("absLbl",countAbs(statusList));\n});`,`function countAbs(list){\n  var a=0;\n  for(var i=0;i<list.length;i++) if(list[i]=="A") a++;\n  return a;\n}`,"Logs P/A marks from stDrop on markBtn click and updates absLbl.","Attendance app.","statusList stores every mark so one loop counts absences.","Saves letters.","countAbs([\"P\",\"A\",\"P\",\"A\"]) increments at indices 1 and 3, returning 2.","Counts A."),
+  mkEx("e9","High Score Checker","Checks if score beats record","scores","isBest",`var scores=[120,250,180];\nonEvent("subBtn","click",function(){\n  setText("bestLbl",isBest(scores,getNumber("newSc")));\n});`,`function isBest(list,c){\n  for(var i=0;i<list.length;i++) if(list[i]>=c) return false;\n  return true;\n}`,"Checks if newSc beats all past scores on subBtn click and prints true/false in bestLbl.","Game app.","scores holds past scores so isBest checks every past score with one loop.","Stores scores.","isBest([120,250,180],200): 120>=200 false, 250>=200 true -> returns false.","Returns true if high."),
+  mkEx("e10","Tip & Bill Splitter","Applies 10% discount over $50","items","calcTotal",`var items=[20,18,15];\nonEvent("calcBtn","click",function(){\n  setText("billLbl",calcTotal(items));\n});`,`function calcTotal(list){\n  var t=0;\n  for(var i=0;i<list.length;i++) t+=list[i];\n  if(t>50) return t*0.9;\n  return t;\n}`,"Calculates bill with 10% discount over $50 on calcBtn click, showing result in billLbl.","Bill app.","items stores all prices so calcTotal sums any order with one loop.","Useful for bills.","calcTotal([20,18,15]) sums to 53 (>50), returns 53*0.9 = 47.7.","Gives discounted price.")
+];
+
+const CSP_MISTAKES = [
+  { id:"m1", title:"Trap 1: Vague List Explanation", prompt:"Explain how temps manages complexity.", ppr:`var temps=[70,74,80];\nfunction avgTemp(list){\n  var s=0;\n  for(var i=0;i<list.length;i++) s+=list[i];\n  return s/list.length;\n}`, studentAns:"Lists are good because they store lots of data and make code shorter.", options:[{id:"a",text:"Does not name temps or what data it holds.",isMistake:true,why:"Must tie explanation to the specific list."},{id:"b",text:"Fails to contrast with individual variables.",isMistake:true,why:"Explain what repetitive code would be needed without it."}], corrected:"Without temps, separate variables (t1, t2, t3) and manual addition would be required. Storing them in temps lets avgTemp use one loop for any number of readings." },
+  { id:"m2", title:"Trap 2: Referencing Code Outside PPR", prompt:"Explain what happens when countEven([3,4,6]) is called.", ppr:`function countEven(list){\n  var c=0;\n  for(var i=0;i<list.length;i++) if(list[i]%2==0) c++;\n  return c;\n}`, studentAns:"When the green button on Screen 2 is clicked it plays a sound and shows 2.", options:[{id:"a",text:"Mentions UI/sound not present in the PPR.",isMistake:true,why:"Only claim behavior visible in the PPR."},{id:"b",text:"Does not trace loop conditions on [3,4,6].",isMistake:true,why:"Trace 3%2==0 (false), 4 (true), 6 (true)."}], corrected:"On [3,4,6], 3%2==0 is false, 4%2==0 is true (c=1), 6%2==0 is true (c=2). Returns 2." },
+  { id:"m3", title:"Trap 3: Invalid Test Case", prompt:"Give an input that tests the else branch of isPassing.", ppr:`function isPassing(score){\n  if(score>=70) return "Pass";\n  else return "Retry";\n}`, studentAns:"Test score = 70. It triggers else and returns \"Retry\".", options:[{id:"a",text:"70 triggers the IF branch (70>=70 is true), not else.",isMistake:true,why:"Use a value strictly below 70 (e.g., 69)."}], corrected:"Test score = 69. Since 69 >= 70 is false, the else branch executes and returns \"Retry\"." },
+  { id:"m4", title:"Trap 4: Missing Second Part of Prompt", prompt:"Identify the parameter in calcTax AND explain its effect.", ppr:`function calcTax(price){ return price * 1.08; }`, studentAns:"The parameter is price.", options:[{id:"a",text:"Omits the effect on program output.",isMistake:true,why:"Two-part prompts lose the point if either part is missing."}], corrected:"The parameter is price. It sets the base amount multiplied by 1.08, directly changing the returned total." },
+  { id:"m5", title:"Trap 5: Misunderstanding appendItem", prompt:"Describe what appendItem(names,'Ava') does.", ppr:`var names=["Ben","Mia"];\nappendItem(names,"Ava");`, studentAns:"It replaces Ben with Ava.", options:[{id:"a",text:"appendItem adds to the END without replacing items.",isMistake:true,why:"Result is [\"Ben\",\"Mia\",\"Ava\"]."}], corrected:"appendItem adds \"Ava\" to the end of names, changing it to [\"Ben\",\"Mia\",\"Ava\"]." },
+  { id:"m6", title:"Trap 6: Confusing Return vs Display", prompt:"State the output of doubleValue(5).", ppr:`function doubleValue(x){ return x*2; }`, studentAns:"It prints 10 to the screen automatically.", options:[{id:"a",text:"return sends 10 back to the caller; it does not display anything by itself.",isMistake:true,why:"Only setText/DISPLAY shows values on screen."}], corrected:"doubleValue(5) evaluates 5*2 and returns 10 to the calling code." }
+];
+
+// ============================================================================
+//  RENDER ENGINE
+// ============================================================================
+function render() {
+  renderTopbar();
+  const app = document.getElementById("app");
+  const footer = document.getElementById("examFooter");
+  app.className = "app-shell zoom-scope";
+  footer.classList.add("hidden");
+
+  if (view === "wtList") renderWtList(app);
+  else if (view === "wtView") renderWtView(app);
+  else if (view === "examList") renderExamList(app);
+  else if (view === "examView") renderExamView(app, footer);
+  else if (view === "examFeedback") renderExamFeedback(app);
+  else if (view === "mistakeList") renderMistakeList(app);
+  else if (view === "mistakeView") renderMistakeView(app);
+  else if (view === "mcqSetup") renderMcqSetup(app);
+  else if (view === "mcqSession") renderMcqSession(app, footer);
+  else if (view === "mcqResults") renderMcqResults(app);
+}
+
+function renderTopbar() {
+  const showTimer = view === "examView" || (view === "mcqSession" && mcqMode === "quiz");
+  document.getElementById("topbar").innerHTML = `
+    <div class="topbar-left">
+      <div class="brand-title">AP CSP Practice Studio</div>
+      <button class="nav-btn ${view==='wtList'||view==='wtView'?'active':''}" onclick="navTo('wtList')">Sample Walkthroughs</button>
+      <button class="nav-btn ${view==='examList'||view==='examView'||view==='examFeedback'?'active':''}" onclick="navTo('examList')">FRQ Practice Exam</button>
+      <button class="nav-btn ${view==='mistakeList'||view==='mistakeView'?'active':''}" onclick="navTo('mistakeList')">Find the Mistake</button>
+      <button class="nav-btn ${view==='mcqSetup'||view==='mcqSession'||view==='mcqResults'?'active':''}" onclick="navTo('mcqSetup')">MCQ Practice</button>
+    </div>
+    <div class="topbar-center">
+      ${showTimer ? `<div class="timer-box" id="timerBox">
+        <span id="timerReadout">${untimed?'Untimed':fmtTime(remainingSec)}</span>
+        <button class="nav-btn sm" id="pauseBtn" onclick="togglePause()">${timerPaused?'Resume':'Pause'}</button>
+        <button class="nav-btn sm" onclick="toggleHideTimer()">${timerHidden?'Show':'Hide'}</button>
+        <button class="nav-btn sm" onclick="toggleUntimed()">${untimed?'Timed':'Untimed'}</button>
+      </div>` : ''}
+    </div>
+    <div class="topbar-right">
+      <button class="nav-btn ref-btn" onclick="openRefSheet()">AP Exam Reference Sheet</button>
+      <button class="nav-btn sm" onclick="adjustZoom(-0.08)">A-</button>
+      <button class="nav-btn sm" onclick="adjustZoom(0.08)">A+</button>
+    </div>`;
+}
+
+// ============================================================================
+//  MCQ PRACTICE (50 QUESTIONS · CODE.ORG UNITS 1–10 · AP PSEUDOCODE)
+// ============================================================================
+function renderMcqSetup(el) {
+  const matchingCount = CSP_MCQS.filter(q => mcqSelectedUnits.includes(q.unit)).length;
+  const st = state.mcqStats || { answered: 0, correct: 0, byUnit: {} };
+  const overallPct = st.answered ? Math.round((st.correct / st.answered) * 100) : 0;
+
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>MCQ Practice — Code.org AP CSP Unit Filters</h2>
+      <span class="tag qtype">Lifetime Accuracy: ${st.correct}/${st.answered} (${overallPct}%)</span>
+    </div>
+    <div class="setup-panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+        <h3 style="margin:0;color:var(--navy)">1. Filter by Code.org Unit (50 AP Pseudocode &amp; Concept MCQs)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn secondary sm" onclick="mcqSelectedUnits=[1,2,3,4,5,6,7,8,9,10];render();">Select All</button>
+          <button class="btn secondary sm" onclick="mcqSelectedUnits=[];render();">Clear All</button>
+        </div>
+      </div>
+      <div class="unit-grid">
+        ${CSP_UNITS.map(u => {
+          const checked = mcqSelectedUnits.includes(u.id);
+          const uCount = CSP_MCQS.filter(q => q.unit === u.id).length;
+          return `<label class="unit-chip ${checked?'checked':''}">
+            <input type="checkbox" ${checked?'checked':''} onchange="toggleMcqUnit(${u.id})">
+            <span style="flex:1">${esc(u.name)}</span>
+            <span class="tag">${uCount} Qs</span>
+          </label>`;
+        }).join("")}
+      </div>
+
+      <h3 style="margin:18px 0 10px;color:var(--navy)">2. Choose Feedback Mode &amp; Options</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:18px">
+        <label class="flag-label"><input type="radio" name="mmode" ${mcqMode==='practice'?'checked':''} onchange="mcqMode='practice';"> <strong>Practice Mode</strong> (Instant feedback &amp; explanations)</label>
+        <label class="flag-label"><input type="radio" name="mmode" ${mcqMode==='quiz'?'checked':''} onchange="mcqMode='quiz';"> <strong>Quiz / Timed Mode</strong> (Submit at end + unit breakdown)</label>
+        <label class="flag-label"><input type="checkbox" ${mcqShuffle?'checked':''} onchange="mcqShuffle=this.checked;"> Shuffle Questions</label>
+        <label class="flag-label"><input type="checkbox" ${untimed?'checked':''} onchange="untimed=this.checked;"> Untimed</label>
+      </div>
+      <button class="btn" ${matchingCount===0?'disabled':''} onclick="startMcqSession()">Start MCQ Session (${matchingCount} Question${matchingCount===1?'':'s'}) →</button>
+    </div>`;
+}
+
+function toggleMcqUnit(uid) {
+  if (mcqSelectedUnits.includes(uid)) mcqSelectedUnits = mcqSelectedUnits.filter(x => x !== uid);
+  else mcqSelectedUnits.push(uid);
+  render();
+}
+
+function startMcqSession(customList) {
+  let pool = customList ? [...customList] : CSP_MCQS.filter(q => mcqSelectedUnits.includes(q.unit));
+  if (mcqShuffle) {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+  }
+  mcqQueue = pool;
+  mcqIdx = 0;
+  mcqAnswers = {};
+  mcqChecked = {};
+  mcqEliminated = {};
+  mcqFlags = {};
+  view = "mcqSession";
+  if (mcqMode === "quiz") startTimer(Math.max(120, pool.length * 90), () => finishMcqQuiz(true));
+  render();
+}
+
+function renderMcqSession(el, footer) {
+  const q = mcqQueue[mcqIdx];
+  const uObj = CSP_UNITS.find(u => u.id === q.unit);
+  const picked = mcqAnswers[q.id];
+  const isChecked = !!mcqChecked[q.id];
+  const elimMap = mcqEliminated[q.id] || {};
+  const letters = ["A", "B", "C", "D"];
+
+  footer.classList.remove("hidden");
+  el.innerHTML = `
+    <div class="feedback-card" style="max-width:960px;margin:0 auto">
+      <div class="q-meta">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="q-num-badge">Question ${mcqIdx + 1} of ${mcqQueue.length}</span>
+          <span class="tag qtype">${esc(uObj ? uObj.name : "Unit "+q.unit)}</span>
+          <span class="tag">${mcqMode==='practice'?'Practice Mode (Instant)':'Quiz Mode (End Review)'}</span>
+        </div>
+        <label class="flag-label"><input type="checkbox" ${mcqFlags[q.id]?'checked':''} onchange="mcqFlags['${q.id}']=this.checked;render();"> Mark for Review</label>
+      </div>
+      <p style="font-size:1.03em;font-weight:600;margin:8px 0 12px">${esc(q.q)}</p>
+      ${q.code ? codeCard("AP Pseudocode", q.code, "pseudo", "AP Pseudocode") : ""}
+      <div style="margin-top:14px">
+        ${q.choices.map((c, idx) => {
+          const isSel = picked === idx;
+          const isElim = !!elimMap[idx];
+          let cls = isSel ? "selected" : "";
+          if (isElim && !isChecked) cls += " eliminated";
+          if (mcqMode === "practice" && isChecked) {
+            if (idx === q.ans) cls = "is-correct";
+            else if (isSel && idx !== q.ans) cls = "is-wrong";
+          }
+          return `<div class="mcq-choice-row">
+            <button class="mcq-choice ${cls}" ${isChecked?'disabled':''} onclick="selectMcqChoice('${q.id}',${idx})">
+              <span class="choice-letter">${letters[idx]}</span>
+              <span style="flex:1">${esc(c)}</span>
+            </button>
+            <button class="elim-btn ${isElim?'active':''}" title="Eliminate choice ${letters[idx]}" ${isChecked?'disabled':''} onclick="toggleElim('${q.id}',${idx})">${letters[idx]}</button>
+          </div>`;
+        }).join("")}
+      </div>
+
+      ${mcqMode === "practice" ? `
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          ${!isChecked ? `<button class="btn" ${picked===undefined?'disabled':''} onclick="checkMcqPractice('${q.id}')">Check Answer</button>` : `<span class="tag ${picked===q.ans?'done':'warn'}" style="font-size:0.85rem;padding:6px 12px">${picked===q.ans?'Correct!':'Incorrect — review explanation below'}</span>`}
+        </div>
+        ${isChecked ? `<div class="explain-box ${picked===q.ans?'good':'bad'}">
+          <strong>Correct Answer: ${letters[q.ans]}</strong> — ${esc(q.exp)}
+        </div>` : ""}
+      ` : ""}
+    </div>`;
+
+  footer.innerHTML = `
+    <div class="footer-group">
+      ${mcqQueue.map((it, i) => `<button class="nav-q-btn ${mcqAnswers[it.id]!==undefined?'answered':''} ${mcqFlags[it.id]?'flagged':''} ${i===mcqIdx?'current':''}" onclick="mcqIdx=${i};render();">${i+1}${mcqFlags[it.id]?'★':''}</button>`).join("")}
+    </div>
+    <div class="footer-group">
+      <button class="btn secondary sm" ${mcqIdx===0?'disabled':''} onclick="mcqIdx--;render();">Previous</button>
+      ${mcqIdx < mcqQueue.length - 1
+        ? `<button class="btn sm" onclick="mcqIdx++;render();">Next</button>`
+        : `<button class="btn success sm" onclick="finishMcqQuiz(false)">Finish &amp; View Results</button>`}
+    </div>`;
+}
+
+function selectMcqChoice(qid, idx) {
+  mcqAnswers[qid] = idx;
+  if (mcqEliminated[qid]) mcqEliminated[qid][idx] = false;
+  render();
+}
+function toggleElim(qid, idx) {
+  if (!mcqEliminated[qid]) mcqEliminated[qid] = {};
+  mcqEliminated[qid][idx] = !mcqEliminated[qid][idx];
+  render();
+}
+function checkMcqPractice(qid) {
+  if (mcqChecked[qid]) return;
+  mcqChecked[qid] = true;
+  const q = mcqQueue.find(x => x.id === qid);
+  const ok = mcqAnswers[qid] === q.ans;
+  state.mcqStats.answered++;
+  if (ok) state.mcqStats.correct++;
+  if (!state.mcqStats.byUnit[q.unit]) state.mcqStats.byUnit[q.unit] = { a: 0, c: 0 };
+  state.mcqStats.byUnit[q.unit].a++;
+  if (ok) state.mcqStats.byUnit[q.unit].c++;
+  saveState();
+  render();
+}
+function finishMcqQuiz(auto) {
+  const exec = () => {
+    stopTimer();
+    if (mcqMode === "quiz") {
+      mcqQueue.forEach(q => {
+        if (mcqAnswers[q.id] !== undefined) {
+          const ok = mcqAnswers[q.id] === q.ans;
+          state.mcqStats.answered++;
+          if (ok) state.mcqStats.correct++;
+          if (!state.mcqStats.byUnit[q.unit]) state.mcqStats.byUnit[q.unit] = { a: 0, c: 0 };
+          state.mcqStats.byUnit[q.unit].a++;
+          if (ok) state.mcqStats.byUnit[q.unit].c++;
+        }
+      });
+      saveState();
+    }
+    view = "mcqResults";
+    render();
+  };
+  if (auto) exec();
+  else showConfirm("Finish MCQ Session?", "Submit your answers and review the score breakdown by unit.", exec);
+}
+
+function renderMcqResults(el) {
+  let correct = 0;
+  const byUnit = {};
+  const missed = [];
+  const letters = ["A", "B", "C", "D"];
+  mcqQueue.forEach(q => {
+    if (!byUnit[q.unit]) byUnit[q.unit] = { c: 0, t: 0 };
+    byUnit[q.unit].t++;
+    if (mcqAnswers[q.id] === q.ans) { correct++; byUnit[q.unit].c++; }
+    else missed.push(q);
+  });
+  const pct = mcqQueue.length ? Math.round((correct / mcqQueue.length) * 100) : 0;
+
+  el.innerHTML = `
+    <div class="summary-banner">
+      <div><h2>MCQ Results &amp; Unit Breakdown</h2><p>${correct} of ${mcqQueue.length} correct (${pct}%)</p></div>
+      <div class="score-pill"><div class="big">${pct}%</div><div class="sub">${correct}/${mcqQueue.length} Correct</div></div>
+    </div>
+    <div class="feedback-card">
+      <h3 style="margin:0 0 12px;color:var(--navy)">Score by Code.org Unit</h3>
+      ${Object.keys(byUnit).sort((a,b)=>a-b).map(uid => {
+        const uObj = CSP_UNITS.find(u => u.id == uid);
+        const { c, t } = byUnit[uid];
+        const upct = Math.round((c / t) * 100);
+        return `<div class="unit-breakdown-bar">
+          <span style="font-weight:600;min-width:220px">${esc(uObj ? uObj.name : "Unit "+uid)}</span>
+          <div class="bar-track"><div class="bar-fill ${upct>=80?'high':upct<60?'low':''}" style="width:${upct}%"></div></div>
+          <strong>${c}/${t} (${upct}%)</strong>
+        </div>`;
+      }).join("")}
+      <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+        ${missed.length ? `<button class="btn" onclick="retryMissedMcqs()">Retry Missed Questions (${missed.length})</button>` : ""}
+        <button class="btn secondary" onclick="navTo('mcqSetup')">New Filtered Set</button>
+        <button class="btn secondary" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+    ${mcqQueue.map((q, idx) => {
+      const ok = mcqAnswers[q.id] === q.ans;
+      return `<div class="feedback-card">
+        <div class="q-meta"><span class="q-num-badge">Q${idx+1} · Unit ${q.unit}</span><span class="tag ${ok?'done':'warn'}">${ok?'Correct':'Missed'}</span></div>
+        <p style="font-weight:600">${esc(q.q)}</p>
+        ${q.code ? codeCard("AP Pseudocode", q.code, "pseudo", "AP Pseudocode") : ""}
+        <p style="font-size:0.88rem;margin:8px 0"><strong>Your choice:</strong> ${mcqAnswers[q.id]!==undefined ? letters[mcqAnswers[q.id]]+") "+esc(q.choices[mcqAnswers[q.id]]) : "(Unanswered)"} &nbsp;|&nbsp; <strong>Correct:</strong> ${letters[q.ans]}) ${esc(q.choices[q.ans])}</p>
+        <div class="explain-box ${ok?'good':'bad'}">${esc(q.exp)}</div>
+      </div>`;
+    }).join("")}`;
+}
+function retryMissedMcqs() {
+  const missed = mcqQueue.filter(q => mcqAnswers[q.id] !== q.ans);
+  if (missed.length) startMcqSession(missed);
+}
+
+// ============================================================================
+//  FRQ VIEWS (WALKTHROUGHS, 10 EXAMS, FIND THE MISTAKE)
+// ============================================================================
+function renderWtList(el) {
+  el.innerHTML = `<div class="section-header"><h2>5 Annotated Sample Walkthroughs</h2></div>
+    <div class="cards-grid">${CSP_WALKTHROUGHS.map(w => `<div class="item-card">
+      <div class="item-meta"><span class="tag qtype">${esc(w.cat)}</span>${state.wtDone[w.id]?'<span class="tag done">Viewed</span>':''}</div>
+      <h3>${esc(w.title)}</h3><p>${esc(w.summary)}</p>
+      <button class="btn sm" onclick="navTo('wtView','${w.id}')">Open Walkthrough</button>
+    </div>`).join("")}</div>`;
+}
+function renderWtView(el) {
+  const w = CSP_WALKTHROUGHS.find(x => x.id === activeId);
+  el.className = "app-shell split-shell zoom-scope";
+  el.innerHTML = `<div class="split-layout">
+    <div class="pane-left">
+      <div class="q-meta"><span class="q-num-badge">${esc(w.title)}</span><button class="btn secondary sm" onclick="navTo('wtList')">← All Walkthroughs</button></div>
+      ${codeCard("PPR: List Segment", w.listCode, "js", "App Lab JS")}
+      ${codeCard("PPR: Procedure Segment", w.procCode, "js", "App Lab JS")}
+    </div>
+    <div class="pane-right">
+      ${w.callouts.map(([t,b])=>`<details class="callout" open><summary>${esc(t)}</summary><div class="callout-body">${esc(b)}</div></details>`).join("")}
+      <details class="callout credit" open><summary>Model FRQ Breakdown</summary>
+        <div class="callout-body"><strong>Prompt:</strong> ${esc(w.modelPrompt)}<p style="margin:8px 0 0">${esc(w.modelAns)}</p></div>
+      </details>
+    </div>
+  </div>`;
+}
+function renderExamList(el) {
+  el.innerHTML = `<div class="section-header"><h2>10 FRQ Practice Mini-Exams (60:00 each)</h2>
+    <label class="flag-label"><input type="checkbox" ${untimed?'checked':''} onchange="untimed=this.checked;"> Untimed Practice</label></div>
+    <div class="cards-grid">${CSP_EXAMS.map(ex => {
+      const r = state.examResults[ex.id];
+      return `<div class="item-card">
+        <div class="item-meta"><span class="tag qtype">3 Prompts</span>${r?`<span class="tag done">Score: ${r.score}/${r.max}</span>`:''}</div>
+        <h3>${esc(ex.title)}</h3><p>${esc(ex.purpose)}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" onclick="startExam('${ex.id}')">${r?'Retake':'Start Exam'}</button>
+          ${r?`<button class="btn secondary sm" onclick="navTo('examFeedback','${ex.id}')">Feedback</button>`:''}
+        </div></div>`;
+    }).join("")}</div>`;
+}
+function startExam(id) {
+  activeId = id; activeQIdx = 0; showFullCtx = false;
+  const ex = CSP_EXAMS.find(x => x.id === id);
+  if (!state.examDrafts[id]) { state.examDrafts[id] = { answers: ex.questions.map(()=>""), flags: ex.questions.map(()=>false) }; saveState(); }
+  startTimer(60 * 60, () => submitExam(true));
+  view = "examView"; render();
+}
+function renderExamView(el, footer) {
+  const ex = CSP_EXAMS.find(x => x.id === activeId);
+  const q = ex.questions[activeQIdx];
+  const d = state.examDrafts[ex.id];
+  el.className = "app-shell split-shell zoom-scope";
+  footer.classList.remove("hidden");
+  el.innerHTML = `<div class="split-layout">
+    <div class="pane-left">
+      <div class="q-meta"><span class="q-num-badge">${esc(ex.title)}</span>
+        <button class="btn secondary sm" onclick="showFullCtx=!showFullCtx;render();">${showFullCtx?'Show PPR Segments':'View Full Context'}</button>
+      </div>
+      ${showFullCtx ? codeCard("Full Program Context", ex.fullCtx, "js", "App Lab JS") : codeCard("PPR: List Segment", ex.listCode, "js", "List") + codeCard("PPR: Procedure Segment", ex.procCode, "js", "Procedure")}
+    </div>
+    <div class="pane-right">
+      <div class="q-meta"><span class="tag qtype">${esc(q.cat)}</span>
+        <label class="flag-label"><input type="checkbox" ${d.flags[activeQIdx]?'checked':''} onchange="state.examDrafts['${ex.id}'].flags[${activeQIdx}]=this.checked;saveState();render();"> Mark for Review</label>
+      </div>
+      <p style="font-weight:600;margin:0 0 12px">${esc(q.prompt)}</p>
+      <div class="editor-bar"><span>Written Response</span><span id="wc">${wordCount(d.answers[activeQIdx])} words</span></div>
+      <textarea class="csp-textarea" placeholder="Type your response..." oninput="state.examDrafts['${ex.id}'].answers[${activeQIdx}]=this.value;saveState();document.getElementById('wc').textContent=wordCount(this.value)+' words';">${esc(d.answers[activeQIdx])}</textarea>
+    </div>
+  </div>`;
+  footer.innerHTML = `<div class="footer-group">${ex.questions.map((_,i)=>`<button class="nav-q-btn ${d.answers[i].trim()?'answered':''} ${d.flags[i]?'flagged':''} ${i===activeQIdx?'current':''}" onclick="activeQIdx=${i};render();">Q${i+1}${d.flags[i]?'★':''}</button>`).join("")}</div>
+    <div class="footer-group">
+      <button class="btn secondary sm" ${activeQIdx===0?'disabled':''} onclick="activeQIdx--;render();">Previous</button>
+      ${activeQIdx<ex.questions.length-1?`<button class="btn sm" onclick="activeQIdx++;render();">Next</button>`:`<button class="btn success sm" onclick="submitExam(false)">Submit Exam</button>`}
+    </div>`;
+}
+function submitExam(auto) {
+  const exec = () => {
+    stopTimer();
+    const ex = CSP_EXAMS.find(x => x.id === activeId);
+    const d = state.examDrafts[activeId];
+    const checks = {}; let max = 0;
+    ex.questions.forEach((q, qi) => { max += q.rubric.length; q.rubric.forEach((_, ri) => checks[`${qi}_${ri}`] = false); });
+    state.examResults[activeId] = { answers: [...d.answers], checks, score: 0, max, elapsed: elapsedSec };
+    saveState(); view = "examFeedback"; render();
+  };
+  if (auto) exec(); else showConfirm("Submit Mini-Exam?", "Proceed to rubric self-grading.", exec);
+}
+function renderExamFeedback(el) {
+  const ex = CSP_EXAMS.find(x => x.id === activeId);
+  const res = state.examResults[ex.id];
+  el.innerHTML = `<div class="summary-banner"><div><h2>${esc(ex.title)} — Self-Grading Rubric</h2><p>Time elapsed: ${fmtTime(res.elapsed)}</p></div>
+    <div class="score-pill"><div class="big" id="scBig">${res.score}/${res.max}</div><div class="sub">Self-Score</div></div></div>
+    ${ex.questions.map((q, qi)=>`<div class="feedback-card">
+      <div class="q-meta"><span class="q-num-badge">Q${qi+1}: ${esc(q.cat)}</span></div>
+      <div class="compare-box"><h5>Your Response</h5><p style="margin:0;white-space:pre-wrap">${esc(res.answers[qi]||"(No response)")}</p></div>
+      <div class="compare-grid">
+        <div class="compare-box model"><h5>Model High-Scoring Response</h5><p style="margin:0">${esc(q.model)}</p></div>
+        <div class="compare-box nearmiss"><h5>Near-Miss Response</h5><p style="margin:0">${esc(q.near)}</p><p style="margin:6px 0 0;font-size:0.82rem"><strong>Why it loses credit:</strong> ${esc(q.whyNear)}</p></div>
+      </div>
+      <div class="rubric-box">${q.rubric.map((r, ri)=>{const k=`${qi}_${ri}`;return `<label class="rubric-item"><input type="checkbox" ${res.checks[k]?'checked':''} onchange="toggleCheck('${ex.id}','${k}',this.checked)"><span>${esc(r)}</span></label>`;}).join("")}</div>
+    </div>`).join("")}
+    <div class="no-print" style="display:flex;gap:10px"><button class="btn" onclick="window.print()">Print / Save PDF</button><button class="btn secondary" onclick="navTo('examList')">Back to Exams</button></div>`;
+}
+function toggleCheck(id, k, val) {
+  const r = state.examResults[id]; r.checks[k] = val;
+  r.score = Object.values(r.checks).filter(Boolean).length;
+  saveState();
+  const s = document.getElementById("scBig"); if (s) s.textContent = `${r.score}/${r.max}`;
+}
+function renderMistakeList(el) {
+  el.innerHTML = `<div class="section-header"><h2>6 Find the Mistake Challenges</h2></div>
+    <div class="cards-grid">${CSP_MISTAKES.map(m=>`<div class="item-card">
+      <div class="item-meta">${state.mistakesDone[m.id]?'<span class="tag done">Completed</span>':''}</div>
+      <h3>${esc(m.title)}</h3><p>${esc(m.prompt)}</p>
+      <button class="btn sm" onclick="navTo('mistakeView','${m.id}')">${state.mistakesDone[m.id]?'Review':'Inspect'}</button>
+    </div>`).join("")}</div>`;
+}
+function renderMistakeView(el) {
+  const m = CSP_MISTAKES.find(x => x.id === activeId);
+  el.innerHTML = `<div class="feedback-card" style="max-width:920px;margin:0 auto">
+    <div class="q-meta"><span class="q-num-badge">${esc(m.title)}</span></div>
+    <p style="font-weight:600">${esc(m.prompt)}</p>
+    ${codeCard("PPR Snippet", m.ppr, "js", "App Lab JS")}
+    <div class="compare-box nearmiss"><h5>Student Answer</h5><p style="margin:0">${esc(m.studentAns)}</p></div>
+    <p style="font-weight:600;margin:14px 0 8px">Select ALL mistakes:</p>
+    ${m.options.map(o=>{const p=!!mistakePicks[o.id];let c="";if(mistakeChecked) c=o.isMistake?(p?"correct-pick":"missed-pick"):(p?"wrong-pick":"");return `<label class="mistake-opt ${c}"><input type="checkbox" ${p?'checked':''} ${mistakeChecked?'disabled':''} onchange="mistakePicks['${o.id}']=this.checked;"><div><div style="font-weight:600">${esc(o.text)}</div>${mistakeChecked?`<div style="font-size:0.82rem;margin-top:4px;color:var(--text-muted)">${esc(o.why)}</div>`:''}</div></label>`;}).join("")}
+    <div style="display:flex;gap:10px;margin-top:12px">
+      ${!mistakeChecked?`<button class="btn" onclick="mistakeChecked=true;state.mistakesDone['${m.id}']=true;saveState();render();">Check Answer</button>`:`<button class="btn secondary" onclick="navTo('mistakeView','${m.id}')">Retry</button>`}
+      <button class="btn secondary" onclick="navTo('mistakeList')">All Challenges</button>
+    </div>
+    ${mistakeChecked?`<div class="compare-box model" style="margin-top:14px"><h5>Corrected Response</h5><p style="margin:0">${esc(m.corrected)}</p></div>`:''}
+  </div>`;
+}
+
+render();
+</script>
+</body>
+</html>
