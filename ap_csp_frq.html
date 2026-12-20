@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP CSP FRQ Practice Studio — Bluebook Simulator (App Lab JS)</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --navy: #1a2332;
+    --navy-light: #263449;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --success: #15803d;
+    --success-bg: #f0fdf4;
+    --success-border: #86efac;
+    --warning: #b45309;
+    --warning-bg: #fffbeb;
+    --warning-border: #fcd34d;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: #fca5a5;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --code-gutter: #64748b;
+    --radius: 10px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  button, input, textarea, select { font-family: inherit; }
+
+  /* Persistent Top Bar (Bluebook style) */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--navy);
+    color: #fff;
+    height: 60px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .topbar-left, .topbar-center, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-weight: 700;
+    font-size: 0.96rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mode-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: rgba(255,255,255,0.14);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--navy-light);
+    border: 1px solid rgba(255,255,255,0.16);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .timer-box.low { background: #7f1d1d; border-color: #ef4444; }
+  .nav-btn {
+    background: transparent;
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.22);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.4); }
+  .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nav-btn.icon-only { padding: 4px 8px; font-size: 0.76rem; }
+
+  /* Main Container */
+  .app-shell {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 20px 96px;
+  }
+  .app-shell.exam-mode {
+    max-width: 100%;
+    padding: 0 0 76px;
+  }
+
+  /* Home Hub */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 14px;
+    padding: 28px 30px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 1.7rem; color: var(--navy); letter-spacing: -0.02em; }
+  .hero p { margin: 0; color: var(--text-muted); max-width: 680px; font-size: 0.98rem; }
+  .stats-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat-chip {
+    background: var(--surface-alt);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 10px 16px;
+    min-width: 112px;
+    text-align: center;
+  }
+  .stat-chip .num { font-size: 1.25rem; font-weight: 800; color: var(--navy); }
+  .stat-chip .lbl { font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  .hub-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .hub-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .hub-badge {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .hub-badge.blue { background: #dbeafe; color: #1e40af; }
+  .hub-badge.green { background: #dcfce7; color: #166534; }
+  .hub-badge.amber { background: #fef3c7; color: #92400e; }
+  .hub-card h2 { margin: 0 0 8px; font-size: 1.2rem; color: var(--navy); }
+  .hub-card p { margin: 0 0 18px; color: var(--text-muted); font-size: 0.92rem; flex: 1; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary {
+    background: var(--surface);
+    color: var(--navy);
+    border: 1px solid var(--border);
+  }
+  .btn.secondary:hover { background: var(--surface-alt); }
+  .btn.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+  .btn.danger:hover { background: #991b1b; }
+  .btn.sm { padding: 6px 12px; font-size: 0.82rem; }
+  .btn.success { background: var(--success); border-color: var(--success); }
+
+  /* Selection List Grid */
+  .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .section-header h2 { margin: 0; font-size: 1.35rem; color: var(--navy); }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .item-card h3 { margin: 0; font-size: 1.04rem; color: var(--navy); }
+  .item-card p { margin: 0; font-size: 0.86rem; color: var(--text-muted); flex: 1; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.74rem; font-weight: 600; }
+  .tag {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-light);
+  }
+  .tag.done { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .tag.warn { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+
+  /* Split-Screen Bluebook Layout */
+  .split-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    min-height: calc(100vh - 136px);
+  }
+  .pane-left {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 18px 20px;
+    overflow-y: auto;
+  }
+  .pane-right {
+    background: var(--bg);
+    padding: 22px 26px;
+    overflow-y: auto;
+  }
+  @media (max-width: 960px) {
+    .split-layout { grid-template-columns: 1fr; }
+    .pane-left { border-right: none; border-bottom: 2px solid var(--border); }
+  }
+
+  /* PPR Tabs */
+  .ppr-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .ppr-title { font-size: 0.9rem; font-weight: 700; color: var(--navy); }
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 8px;
+  }
+  .tab-btn {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    border: 1px solid var(--border-light);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+
+  /* Code Viewer with Line Numbers & Lightweight Syntax Highlighting */
+  .code-card {
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #1e293b;
+    box-shadow: var(--shadow);
+  }
+  .code-card-head {
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 7px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-scroll { overflow-x: auto; padding: 12px 0; }
+  .code-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.83rem;
+    line-height: 1.55;
+  }
+  .code-table td.ln {
+    width: 42px;
+    text-align: right;
+    padding: 0 12px 0 8px;
+    color: var(--code-gutter);
+    user-select: none;
+    vertical-align: top;
+    border-right: 1px solid #1e293b;
+  }
+  .code-table td.code-line {
+    padding: 0 14px;
+    white-space: pre;
+  }
+  .tok-kw { color: #93c5fd; font-weight: 600; }
+  .tok-str { color: #86efac; }
+  .tok-num { color: #fcd34d; }
+  .tok-cmt { color: #94a3b8; font-style: italic; }
+  .tok-fn { color: #c4b5fd; }
+
+  /* Annotations & Hints */
+  .annotation-box {
+    margin-top: 14px;
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 0.86rem;
+  }
+  .annotation-box h4 { margin: 0 0 6px; font-size: 0.84rem; color: #1e40af; text-transform: uppercase; letter-spacing: 0.03em; }
+  .annotation-box ul { margin: 0; padding-left: 18px; }
+  .annotation-box li { margin-bottom: 4px; color: #1e293b; }
+
+  /* Question & Response */
+  .q-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .q-num-badge {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .q-cat {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .flag-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .q-prompt {
+    font-size: 0.98rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .response-area {
+    width: 100%;
+    min-height: 220px;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    font-size: 0.95rem;
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .response-area:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .editor-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  /* Bottom Exam Footer */
+  .exam-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 68px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 35;
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+  }
+  .footer-group { display: flex; align-items: center; gap: 10px; }
+
+  /* Question Navigator Popover */
+  .popover-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: var(--surface);
+    border-radius: 14px;
+    max-width: 560px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border-light);
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .modal-card h3 { margin: 0 0 12px; color: var(--navy); font-size: 1.15rem; }
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    margin: 16px 0;
+  }
+  .q-tile {
+    padding: 12px 10px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .q-tile.answered { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+  .q-tile.flagged { box-shadow: inset 0 0 0 2px var(--warning); }
+  .q-tile.current { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .q-tile small { display: block; font-size: 0.7rem; font-weight: 600; margin-top: 3px; color: var(--text-muted); }
+
+  /* Post-Submission Feedback & Rubric */
+  .summary-banner {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .summary-banner h2 { margin: 0 0 6px; font-size: 1.45rem; }
+  .summary-banner p { margin: 0; color: #cbd5e1; font-size: 0.92rem; }
+  .score-pill {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    padding: 12px 20px;
+    border-radius: 12px;
+    text-align: center;
+    min-width: 150px;
+  }
+  .score-pill .big { font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
+  .score-pill .sub { font-size: 0.76rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .feedback-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .compare-box {
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.88rem;
+    border: 1px solid var(--border-light);
+    background: var(--surface-alt);
+  }
+  .compare-box.model { background: var(--success-bg); border-color: var(--success-border); }
+  .compare-box.nearmiss { background: var(--danger-bg); border-color: var(--danger-border); }
+  .compare-box h5 { margin: 0 0 6px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .compare-box.model h5 { color: var(--success); }
+  .compare-box.nearmiss h5 { color: var(--danger); }
+
+  .rubric-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 12px;
+  }
+  .rubric-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .rubric-item:last-child { border-bottom: none; }
+  .rubric-item input { margin-top: 4px; width: 16px; height: 16px; cursor: pointer; }
+
+  /* Find the Mistakes */
+  .mistake-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .mistake-option:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mistake-option.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .mistake-option.correct-pick { border-color: var(--success); background: var(--success-bg); }
+  .mistake-option.wrong-pick { border-color: var(--danger); background: var(--danger-bg); }
+  .mistake-option.missed-pick { border-color: var(--warning); background: var(--warning-bg); }
+  .flawed-quote {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-left: 4px solid var(--danger);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 0.93rem;
+    margin: 12px 0;
+  }
+  .flaw-highlight {
+    background: #fecaca;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .hidden { display: none !important; }
+  .muted { color: var(--text-muted); }
+
+  /* Print Styles for Saving Feedback PDF */
+  @media print {
+    .topbar, .exam-footer, .no-print { display: none !important; }
+    body { background: #fff; }
+    .app-shell { padding: 0; }
+    .feedback-card, .summary-banner { box-shadow: none; break-inside: avoid; border: 1px solid #cbd5e1; }
+    .summary-banner { background: #f1f5f9 !important; color: #0f172a !important; }
+    .summary-banner p, .score-pill .sub { color: #334155 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-left">
+    <button class="nav-btn" onclick="goHome()" title="Return to Home Hub">Home</button>
+    <div class="brand-title" id="topbarTitle">AP CSP FRQ Practice Studio</div>
+    <span class="mode-pill" id="topbarMode">Bluebook Sim</span>
+  </div>
+  <div class="topbar-center" id="topbarCenter"></div>
+  <div class="topbar-right" id="topbarRight">
+    <button class="nav-btn" onclick="openDirections()">Directions</button>
+  </div>
+</header>
+
+<main class="app-shell" id="app"></main>
+<footer class="exam-footer hidden" id="examFooter"></footer>
+<div id="modalRoot"></div>
+
+<script>
+// ============================================================================
+//  1. DATA: 5 SAMPLE WALKTHROUGHS (ANNOTATED APPS & PPRs)
+// ============================================================================
+const SAMPLES = [
+  {
+    id: "s1",
+    title: "Study Flashcard Quizzer",
+    theme: "Education",
+    summary: "Cycles through a list of vocabulary terms and tracks how many answers the student gets correct.",
+    ppr: {
+      procedure: `function checkFlashcard(userGuess) {\n  var correctTerm = terms[currentIndex];\n  if (userGuess.toLowerCase() == correctTerm.toLowerCase()) {\n    score = score + 1;\n    setText("feedbackLabel", "Correct!");\n    return true;\n  } else {\n    setText("feedbackLabel", "Try again. Answer: " + correctTerm);\n    return false;\n  }\n}`,
+      call: `onEvent("submitBtn", "click", function() {\n  var typed = getText("guessInput");\n  var isRight = checkFlashcard(typed);\n  if (isRight) {\n    setProperty("feedbackLabel", "text-color", "green");\n  }\n});`,
+      listStorage: `var terms = ["Algorithm", "Abstraction", "Iteration", "Selection"];\nvar definitions = [\n  "Step-by-step instructions",\n  "Reducing complexity",\n  "Repeating instructions",\n  "Making a decision"\n];`,
+      listUsage: `function showAllTerms() {\n  var output = "";\n  for (var i = 0; i < terms.length; i++) {\n    output = output + (i + 1) + ". " + terms[i] + "\\n";\n  }\n  setText("termListBox", output);\n}`,
+      full: `var terms = ["Algorithm", "Abstraction", "Iteration", "Selection"];\nvar definitions = [\n  "Step-by-step instructions",\n  "Reducing complexity",\n  "Repeating instructions",\n  "Making a decision"\n];\nvar currentIndex = 0;\nvar score = 0;\n\nfunction checkFlashcard(userGuess) {\n  var correctTerm = terms[currentIndex];\n  if (userGuess.toLowerCase() == correctTerm.toLowerCase()) {\n    score = score + 1;\n    setText("feedbackLabel", "Correct!");\n    return true;\n  } else {\n    setText("feedbackLabel", "Try again. Answer: " + correctTerm);\n    return false;\n  }\n}\n\nfunction showAllTerms() {\n  var output = "";\n  for (var i = 0; i < terms.length; i++) {\n    output = output + (i + 1) + ". " + terms[i] + "\\n";\n  }\n  setText("termListBox", output);\n}\n\nonEvent("submitBtn", "click", function() {\n  var typed = getText("guessInput");\n  var isRight = checkFlashcard(typed);\n  if (isRight) {\n    setProperty("feedbackLabel", "text-color", "green");\n  }\n  setText("scoreLabel", "Score: " + score);\n});`
+    },
+    annotations: [
+      "<strong>List:</strong> <code>terms</code> and <code>definitions</code> store parallel study data so new cards can be added without creating new variables.",
+      "<strong>Procedure & Parameter:</strong> <code>checkFlashcard(userGuess)</code> accepts the student's typed text via parameter <code>userGuess</code>.",
+      "<strong>Selection:</strong> <code>if (userGuess.toLowerCase() == correctTerm.toLowerCase())</code> checks for a case-insensitive match.",
+      "<strong>Iteration:</strong> <code>showAllTerms()</code> uses a <code>for</code> loop to traverse every element in <code>terms</code>.",
+      "<strong>Procedure Call:</strong> <code>checkFlashcard(typed)</code> passes the argument <code>typed</code> from the UI input box."
+    ],
+    walkthroughFRQs: [
+      {
+        cat: "WR1: Purpose & Functionality",
+        prompt: "Describe the input used by this program and explain how that input affects the program's output.",
+        model: "The program takes a text string typed by the user into guessInput as input when submitBtn is clicked. It compares that input (ignoring uppercase/lowercase) to the current element in the terms list. If it matches, score increases by 1 and feedbackLabel displays 'Correct!' in green; otherwise, it displays 'Try again. Answer: ' followed by the correct term."
+      },
+      {
+        cat: "WR2(c): Data Abstraction",
+        prompt: "Identify the list used to manage complexity and explain how the program would differ if the list were not used.",
+        model: "The list terms stores all vocabulary words in a single data structure. Without terms, the developer would need separate variables (such as term1, term2, term3, term4) and separate if statements to check or display each word, making the program much longer and harder to expand."
+      }
+    ]
+  },
+  {
+    id: "s2",
+    title: "Cafeteria Order Tracker",
+    theme: "Daily Life",
+    summary: "Lets students add lunch items to an order list and calculates the total price with a student discount.",
+    ppr: {
+      procedure: `function calcTotal(discountCode) {\n  var total = 0;\n  for (var i = 0; i < orderPrices.length; i++) {\n    total = total + orderPrices[i];\n  }\n  if (discountCode == "STUDENT") {\n    total = total * 0.9;\n  }\n  return total;\n}`,
+      call: `onEvent("checkoutBtn", "click", function() {\n  var code = getText("promoInput");\n  var finalPrice = calcTotal(code);\n  setText("totalLabel", "$" + finalPrice.toFixed(2));\n});`,
+      listStorage: `var orderPrices = [];\nvar orderItems = [];`,
+      listUsage: `onEvent("addPizzaBtn", "click", function() {\n  appendItem(orderItems, "Pizza Slice");\n  appendItem(orderPrices, 3.50);\n  setText("countLabel", "Items: " + orderItems.length);\n});`,
+      full: `var orderPrices = [];\nvar orderItems = [];\n\nfunction calcTotal(discountCode) {\n  var total = 0;\n  for (var i = 0; i < orderPrices.length; i++) {\n    total = total + orderPrices[i];\n  }\n  if (discountCode == "STUDENT") {\n    total = total * 0.9;\n  }\n  return total;\n}\n\nonEvent("addPizzaBtn", "click", function() {\n  appendItem(orderItems, "Pizza Slice");\n  appendItem(orderPrices, 3.50);\n  setText("countLabel", "Items: " + orderItems.length);\n});\n\nonEvent("checkoutBtn", "click", function() {\n  var code = getText("promoInput");\n  var finalPrice = calcTotal(code);\n  setText("totalLabel", "$" + finalPrice.toFixed(2));\n});`
+    },
+    annotations: [
+      "<strong>List:</strong> <code>orderPrices</code> and <code>orderItems</code> dynamically grow as the user clicks menu buttons.",
+      "<strong>Procedure & Parameter:</strong> <code>calcTotal(discountCode)</code> uses iteration to sum the list and selection to apply a 10% discount.",
+      "<strong>Procedure Call:</strong> <code>calcTotal(code)</code> passes the promo code entered by the user.",
+      "<strong>List Usage:</strong> <code>appendItem(orderPrices, 3.50)</code> adds a new element to the end of the list."
+    ],
+    walkthroughFRQs: [
+      {
+        cat: "WR2(b): Errors & Testing",
+        prompt: "Provide two different calls to calcTotal that cause different branches of the selection statement to execute, and state the expected result if orderPrices contains [10, 5].",
+        model: "First call: calcTotal('STUDENT') executes the if branch and applies the 10% discount, returning 13.5. Second call: calcTotal('NONE') skips the if branch and returns the full sum, 15."
+      }
+    ]
+  },
+  {
+    id: "s3",
+    title: "Weather Outfit Suggester",
+    theme: "Lifestyle",
+    summary: "Recommends clothing items from a list based on the current temperature input.",
+    ppr: {
+      procedure: `function getRecommendation(tempF) {\n  if (tempF < 50) {\n    return coldItems[randomNumber(0, coldItems.length - 1)];\n  } else if (tempF < 75) {\n    return mildItems[0];\n  } else {\n    return "T-shirt and sunglasses";\n  }\n}`,
+      call: `onEvent("checkBtn", "click", function() {\n  var currentTemp = getNumber("tempInput");\n  var outfit = getRecommendation(currentTemp);\n  setText("suggestionLabel", outfit);\n});`,
+      listStorage: `var coldItems = ["Heavy Coat", "Wool Sweater", "Scarf & Gloves"];\nvar mildItems = ["Light Jacket", "Hoodie", "Long-Sleeve Shirt"];`,
+      listUsage: `onEvent("addColdBtn", "click", function() {\n  var newGear = getText("gearInput");\n  appendItem(coldItems, newGear);\n  setText("gearCount", coldItems.length);\n});`,
+      full: `var coldItems = ["Heavy Coat", "Wool Sweater", "Scarf & Gloves"];\nvar mildItems = ["Light Jacket", "Hoodie", "Long-Sleeve Shirt"];\n\nfunction getRecommendation(tempF) {\n  if (tempF < 50) {\n    return coldItems[randomNumber(0, coldItems.length - 1)];\n  } else if (tempF < 75) {\n    return mildItems[0];\n  } else {\n    return "T-shirt and sunglasses";\n  }\n}\n\nonEvent("addColdBtn", "click", function() {\n  var newGear = getText("gearInput");\n  appendItem(coldItems, newGear);\n  setText("gearCount", coldItems.length);\n});\n\nonEvent("checkBtn", "click", function() {\n  var currentTemp = getNumber("tempInput");\n  var outfit = getRecommendation(currentTemp);\n  setText("suggestionLabel", outfit);\n});`
+    },
+    annotations: [
+      "<strong>Selection:</strong> <code>if / else if / else</code> splits temperature into three distinct ranges (&lt;50, 50–74, 75+).",
+      "<strong>Random Indexing:</strong> <code>randomNumber(0, coldItems.length - 1)</code> safely picks a valid index in <code>coldItems</code>.",
+      "<strong>Parameter vs Argument:</strong> <code>tempF</code> is the parameter in the definition; <code>currentTemp</code> is the argument in the call."
+    ],
+    walkthroughFRQs: [
+      {
+        cat: "WR2(a): Algorithm Development",
+        prompt: "Explain how the program selects a clothing recommendation when the user enters 40.",
+        model: "When 40 is passed as tempF, the condition tempF < 50 evaluates to true. The procedure generates a random index from 0 to coldItems.length - 1 and returns that item from the coldItems list, which is then displayed in suggestionLabel."
+      }
+    ]
+  },
+  {
+    id: "s4",
+    title: "Library Book Checkout",
+    theme: "School Tools",
+    summary: "Checks if a requested book is available in the library list and removes it when checked out.",
+    ppr: {
+      procedure: `function checkoutBook(title) {\n  for (var i = 0; i < availableBooks.length; i++) {\n    if (availableBooks[i] == title) {\n      removeItem(availableBooks, i);\n      return "Checked out: " + title;\n    }\n  }\n  return "Book not available.";\n}`,
+      call: `onEvent("borrowBtn", "click", function() {\n  var requested = getText("bookInput");\n  var status = checkoutBook(requested);\n  setText("statusLabel", status);\n});`,
+      listStorage: `var availableBooks = ["Dune", "1984", "The Hobbit", "Foundation"];`,
+      listUsage: `onEvent("returnBtn", "click", function() {\n  var returned = getText("returnInput");\n  appendItem(availableBooks, returned);\n  setText("countLabel", "Available: " + availableBooks.length);\n});`,
+      full: `var availableBooks = ["Dune", "1984", "The Hobbit", "Foundation"];\n\nfunction checkoutBook(title) {\n  for (var i = 0; i < availableBooks.length; i++) {\n    if (availableBooks[i] == title) {\n      removeItem(availableBooks, i);\n      return "Checked out: " + title;\n    }\n  }\n  return "Book not available.";\n}\n\nonEvent("borrowBtn", "click", function() {\n  var requested = getText("bookInput");\n  var status = checkoutBook(requested);\n  setText("statusLabel", status);\n});\n\nonEvent("returnBtn", "click", function() {\n  var returned = getText("returnInput");\n  appendItem(availableBooks, returned);\n  setText("countLabel", "Available: " + availableBooks.length);\n});`
+    },
+    annotations: [
+      "<strong>Linear Search:</strong> The <code>for</code> loop checks each book title one by one until a match is found.",
+      "<strong>Mutation:</strong> <code>removeItem(availableBooks, i)</code> removes the matched book so it cannot be borrowed twice.",
+      "<strong>Early Return:</strong> If no match is found after the loop finishes, it returns <code>'Book not available.'</code>."
+    ],
+    walkthroughFRQs: [
+      {
+        cat: "WR2(b): Errors & Testing",
+        prompt: "Describe what happens if the user calls checkoutBook('Dune') twice in a row.",
+        model: "On the first call, 'Dune' is found at index 0, removed from availableBooks using removeItem, and 'Checked out: Dune' is returned. On the second call, 'Dune' is no longer in availableBooks, so the loop finishes without a match and returns 'Book not available.'."
+      }
+    ]
+  },
+  {
+    id: "s5",
+    title: "Fitness Step Streak",
+    theme: "Health",
+    summary: "Counts how many days in a week a user met their daily step goal.",
+    ppr: {
+      procedure: `function countGoalDays(minSteps) {\n  var streakDays = 0;\n  for (var i = 0; i < dailySteps.length; i++) {\n    if (dailySteps[i] >= minSteps) {\n      streakDays = streakDays + 1;\n    }\n  }\n  return streakDays;\n}`,
+      call: `onEvent("analyzeBtn", "click", function() {\n  var goal = getNumber("goalInput");\n  var totalMet = countGoalDays(goal);\n  setText("resultLabel", totalMet + " days met goal");\n});`,
+      listStorage: `var dailySteps = [8500, 12000, 6400, 10200, 9900, 11500, 7000];`,
+      listUsage: `onEvent("logBtn", "click", function() {\n  var steps = getNumber("stepsInput");\n  appendItem(dailySteps, steps);\n  setText("daysLogged", "Days logged: " + dailySteps.length);\n});`,
+      full: `var dailySteps = [8500, 12000, 6400, 10200, 9900, 11500, 7000];\n\nfunction countGoalDays(minSteps) {\n  var streakDays = 0;\n  for (var i = 0; i < dailySteps.length; i++) {\n    if (dailySteps[i] >= minSteps) {\n      streakDays = streakDays + 1;\n    }\n  }\n  return streakDays;\n}\n\nonEvent("logBtn", "click", function() {\n  var steps = getNumber("stepsInput");\n  appendItem(dailySteps, steps);\n  setText("daysLogged", "Days logged: " + dailySteps.length);\n});\n\nonEvent("analyzeBtn", "click", function() {\n  var goal = getNumber("goalInput");\n  var totalMet = countGoalDays(goal);\n  setText("resultLabel", totalMet + " days met goal");\n});`
+    },
+    annotations: [
+      "<strong>Accumulator Pattern:</strong> <code>streakDays</code> starts at 0 and increments only when the condition holds.",
+      "<strong>Boundary Condition:</strong> <code>&gt;=</code> ensures a day matching <code>minSteps</code> exactly still counts.",
+      "<strong>Reusability:</strong> Any goal threshold can be passed into <code>countGoalDays</code> without editing the loop."
+    ],
+    walkthroughFRQs: [
+      {
+        cat: "WR2(c): Procedural Abstraction",
+        prompt: "Explain how the parameter minSteps contributes to the manageability of the program.",
+        model: "The parameter minSteps allows countGoalDays to work for any step goal entered by the user. Without it, the developer would have to hard-code a fixed value or write duplicate functions for different goals (e.g., 5000 steps vs. 10000 steps)."
+      }
+    ]
+  }
+];
+
+// ============================================================================
+//  2. DATA: 10 DISTINCT PRACTICE EXAMS (3-4 FRQ PROMPTS EACH)
+// ============================================================================
+const PRACTICE_EXAMS = [
+  {
+    id: "p1",
+    title: "Movie Night Picker",
+    theme: "Entertainment",
+    summary: "Filters a list of movies by genre and picks a random suggestion for the group.",
+    ppr: {
+      procedure: `function pickMovie(targetGenre) {\n  var matches = [];\n  for (var i = 0; i < movieTitles.length; i++) {\n    if (movieGenres[i] == targetGenre) {\n      appendItem(matches, movieTitles[i]);\n    }\n  }\n  if (matches.length > 0) {\n    return matches[randomNumber(0, matches.length - 1)];\n  }\n  return "No movies found";\n}`,
+      call: `onEvent("pickBtn", "click", function() {\n  var chosen = getText("genreDropdown");\n  var movie = pickMovie(chosen);\n  setText("movieLabel", movie);\n});`,
+      listStorage: `var movieTitles = ["Inception", "Toy Story", "Interstellar", "Up"];\nvar movieGenres = ["Sci-Fi", "Family", "Sci-Fi", "Family"];`,
+      listUsage: `onEvent("addMovieBtn", "click", function() {\n  appendItem(movieTitles, getText("titleInput"));\n  appendItem(movieGenres, getText("genreInput"));\n});`,
+      full: `var movieTitles = ["Inception", "Toy Story", "Interstellar", "Up"];\nvar movieGenres = ["Sci-Fi", "Family", "Sci-Fi", "Family"];\n\nfunction pickMovie(targetGenre) {\n  var matches = [];\n  for (var i = 0; i < movieTitles.length; i++) {\n    if (movieGenres[i] == targetGenre) {\n      appendItem(matches, movieTitles[i]);\n    }\n  }\n  if (matches.length > 0) {\n    return matches[randomNumber(0, matches.length - 1)];\n  }\n  return "No movies found";\n}\n\nonEvent("pickBtn", "click", function() {\n  var chosen = getText("genreDropdown");\n  var movie = pickMovie(chosen);\n  setText("movieLabel", movie);\n});\n\nonEvent("addMovieBtn", "click", function() {\n  appendItem(movieTitles, getText("titleInput"));\n  appendItem(movieGenres, getText("genreInput"));\n});`
+    },
+    prompts: [
+      {
+        cat: "WR1: Program Design, Function, and Purpose",
+        text: "Identify one input to this program and explain how the program transforms that input into an output displayed to the user.",
+        model: "One input is the genre selected by the user in genreDropdown when pickBtn is clicked. That string is passed as the argument to pickMovie(targetGenre), which loops through movieGenres to collect matching titles in matches, selects one randomly, and displays it in movieLabel (or displays 'No movies found' if none match).",
+        nearmiss: "The user picks a genre and the app outputs a movie title on the screen.",
+        whyModel: "Clearly names the input component (genreDropdown), the processing logic (pickMovie looping through movieGenres), and the output (movieLabel).",
+        whyMiss: "Too vague—does not explain how the input is transformed into output or handle the no-match case.",
+        rubric: [
+          "Names a specific input (e.g., genreDropdown or titleInput/genreInput).",
+          "Explains how the program processes/filters the list using that input.",
+          "Describes the specific output shown to the user (movieLabel)."
+        ]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "Describe two calls to pickMovie that cause different parts of the final if statement (matches.length > 0) to execute. State the expected output of each call.",
+        model: "Call 1: pickMovie('Sci-Fi') finds two matches ('Inception' and 'Interstellar'), so matches.length > 0 is true and it returns either 'Inception' or 'Interstellar'. Call 2: pickMovie('Horror') finds 0 matches, so matches.length > 0 is false and it returns 'No movies found'.",
+        nearmiss: "Call 1: pickMovie('Sci-Fi') returns a movie. Call 2: pickMovie('Family') returns a different movie.",
+        whyModel: "Tests both the true and false branches of matches.length > 0 with concrete arguments and exact expected outputs.",
+        whyMiss: "Both 'Sci-Fi' and 'Family' execute the exact same branch (matches.length > 0 is true).",
+        rubric: [
+          "Provides a valid argument where matches.length > 0 is true.",
+          "Provides a valid argument where matches.length > 0 is false.",
+          "States the accurate returned result for both calls."
+        ]
+      },
+      {
+        cat: "WR2(c): Data and Procedural Abstraction",
+        text: "Identify a list used in this program and explain how it manages complexity.",
+        model: "The list movieTitles manages complexity by storing all movie names in a single collection instead of separate variables like movie1, movie2, etc. This allows the for loop in pickMovie to search any number of movies with the same few lines of code, even after new movies are appended.",
+        nearmiss: "The list movieTitles manages complexity because it organizes the data and makes the program easier to read.",
+        whyModel: "Names the list and specifically explains how it replaces multiple variables and works with a loop for scalability.",
+        whyMiss: "Uses the generic phrase 'organizes the data / easier to read' without explaining the concrete structural benefit.",
+        rubric: [
+          "Correctly names a list (movieTitles, movieGenres, or matches).",
+          "Explains how it avoids duplicate variables or allows iteration over variable-length data."
+        ]
+      }
+    ]
+  },
+  {
+    id: "p2",
+    title: "Classroom Attendance Counter",
+    theme: "School Tools",
+    summary: "Tracks whether each student in a class list is present or absent.",
+    ppr: {
+      procedure: `function countStatus(statusType) {\n  var total = 0;\n  for (var i = 0; i < statuses.length; i++) {\n    if (statuses[i] == statusType) {\n      total = total + 1;\n    }\n  }\n  return total;\n}`,
+      call: `onEvent("summaryBtn", "click", function() {\n  var presentCount = countStatus("Present");\n  setText("presentLabel", "Present: " + presentCount);\n});`,
+      listStorage: `var students = ["Maya", "Liam", "Noah", "Zoe"];\nvar statuses = ["Present", "Absent", "Present", "Present"];`,
+      listUsage: `onEvent("markAbsentBtn", "click", function() {\n  var idx = getNumber("studentIndex");\n  statuses[idx] = "Absent";\n});`,
+      full: `var students = ["Maya", "Liam", "Noah", "Zoe"];\nvar statuses = ["Present", "Absent", "Present", "Present"];\n\nfunction countStatus(statusType) {\n  var total = 0;\n  for (var i = 0; i < statuses.length; i++) {\n    if (statuses[i] == statusType) {\n      total = total + 1;\n    }\n  }\n  return total;\n}\n\nonEvent("markAbsentBtn", "click", function() {\n  var idx = getNumber("studentIndex");\n  statuses[idx] = "Absent";\n});\n\nonEvent("summaryBtn", "click", function() {\n  var presentCount = countStatus("Present");\n  setText("presentLabel", "Present: " + presentCount);\n});`
+    },
+    prompts: [
+      {
+        cat: "WR2(a): Algorithm Development",
+        text: "Trace the execution of countStatus('Present') using the initial statuses list and state the final returned value.",
+        model: "total starts at 0. At i=0, statuses[0] is 'Present' (match, total=1). At i=1, 'Absent' (no match, total=1). At i=2, 'Present' (match, total=2). At i=3, 'Present' (match, total=3). The loop ends and countStatus returns 3.",
+        nearmiss: "It counts the students who are present and returns the number.",
+        whyModel: "Traces each iteration with index and value and gives the exact returned value (3).",
+        whyMiss: "Describes the goal generally without tracing or giving the value 3.",
+        rubric: [
+          "Correctly identifies starting value total = 0.",
+          "Shows condition checking each index against 'Present'.",
+          "States final returned value is 3."
+        ]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "Suppose a user clicks markAbsentBtn with studentIndex set to 10. What problem could occur in the program?",
+        model: "Because statuses only has indices 0 through 3, setting statuses[10] = 'Absent' creates sparse/undefined slots at indices 4–9 and leaves the original 4 students unchanged, which causes statuses.length to grow inaccurately and lose alignment with students.",
+        nearmiss: "The program won't work right because 10 is too big.",
+        whyModel: "Identifies the out-of-bounds index issue and its effect on list length/alignment.",
+        whyMiss: "Does not explain why 10 causes a bug with indices 0–3.",
+        rubric: [
+          "Notes valid indices are 0 to 3 (or students.length - 1).",
+          "Explains the consequence (misaligned parallel lists / unexpected length / undefined slots)."
+        ]
+      },
+      {
+        cat: "WR2(c): Procedural Abstraction",
+        text: "Explain how the parameter statusType makes countStatus more useful than writing countPresent().",
+        model: "With the parameter statusType, the same procedure can count 'Present', 'Absent', or 'Tardy' students simply by changing the argument passed when calling it, avoiding duplicated loops.",
+        nearmiss: "statusType is a variable that stores the word Present.",
+        whyModel: "Connects the parameter to reusability across multiple argument values.",
+        whyMiss: "Describes a parameter as a fixed variable without explaining reusability.",
+        rubric: [
+          "Names parameter statusType.",
+          "Explains it enables reuse for different status strings without duplicating code."
+        ]
+      }
+    ]
+  },
+  {
+    id: "p3",
+    title: "Grocery Budget Calculator",
+    theme: "Finance",
+    summary: "Sums a shopping cart and warns the user if they exceed their budget.",
+    ppr: {
+      procedure: `function checkBudget(limit) {\n  var sum = 0;\n  for (var i = 0; i < prices.length; i++) {\n    sum = sum + prices[i];\n  }\n  if (sum > limit) {\n    return "Over budget by $" + (sum - limit).toFixed(2);\n  } else {\n    return "Remaining: $" + (limit - sum).toFixed(2);\n  }\n}`,
+      call: `onEvent("calcBtn", "click", function() {\n  var maxBudget = getNumber("budgetInput");\n  var msg = checkBudget(maxBudget);\n  setText("budgetStatus", msg);\n});`,
+      listStorage: `var prices = [4.50, 12.00, 3.25, 8.75];`,
+      listUsage: `onEvent("addPriceBtn", "click", function() {\n  appendItem(prices, getNumber("priceInput"));\n});`,
+      full: `var prices = [4.50, 12.00, 3.25, 8.75];\n\nfunction checkBudget(limit) {\n  var sum = 0;\n  for (var i = 0; i < prices.length; i++) {\n    sum = sum + prices[i];\n  }\n  if (sum > limit) {\n    return "Over budget by $" + (sum - limit).toFixed(2);\n  } else {\n    return "Remaining: $" + (limit - sum).toFixed(2);\n  }\n}\n\nonEvent("addPriceBtn", "click", function() {\n  appendItem(prices, getNumber("priceInput"));\n});\n\nonEvent("calcBtn", "click", function() {\n  var maxBudget = getNumber("budgetInput");\n  var msg = checkBudget(maxBudget);\n  setText("budgetStatus", msg);\n});`
+    },
+    prompts: [
+      {
+        cat: "WR1: Program Design, Function, and Purpose",
+        text: "Explain the purpose of this program and describe one output it produces.",
+        model: "The purpose is to help shoppers track whether their grocery cart total fits within a set budget. One output is the message in budgetStatus showing either how much they are over budget (e.g., 'Over budget by $3.50') or how much money remains (e.g., 'Remaining: $1.50').",
+        nearmiss: "It calculates prices using a list and returns a string.",
+        whyModel: "States real-world purpose and concrete formatted output.",
+        whyMiss: "Describes code mechanics instead of user-facing purpose and output.",
+        rubric: ["States user-facing purpose.", "Describes specific text output shown in budgetStatus."]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "With prices = [4.50, 12.00, 3.25, 8.75], give two calls to checkBudget that execute different branches of the if/else statement and state the exact return values.",
+        model: "The sum of prices is 28.50. Calling checkBudget(25) makes sum > limit true and returns 'Over budget by $3.50'. Calling checkBudget(30) makes sum > limit false and returns 'Remaining: $1.50'.",
+        nearmiss: "checkBudget(20) returns Over budget. checkBudget(28) returns Remaining.",
+        whyModel: "Correct math (28.50) and exact return strings for both branches.",
+        whyMiss: "28 is less than 28.50, so checkBudget(28) actually triggers the 'Over budget' branch, not 'Remaining'!",
+        rubric: ["Computes sum = 28.50.", "Provides valid over-budget call and exact result.", "Provides valid under/equal-budget call and exact result."]
+      },
+      {
+        cat: "WR2(c): Data and Procedural Abstraction",
+        text: "How does storing item costs in the list prices make this app easier to extend?",
+        model: "Because prices is a list, adding a new grocery item only requires calling appendItem(prices, ...). The for loop in checkBudget uses prices.length, so the total calculation automatically includes any new item without modifying the procedure.",
+        nearmiss: "Lists store numbers together in brackets.",
+        whyModel: "Links appendItem and prices.length to automatic scalability.",
+        whyMiss: "Only defines list syntax.",
+        rubric: ["Names prices.", "Mentions prices.length or appendItem enabling dynamic growth without rewriting logic."]
+      }
+    ]
+  },
+  {
+    id: "p4",
+    title: "Music Playlist Shuffler",
+    theme: "Entertainment",
+    summary: "Prevents duplicate songs from being added to a playlist and lets users shuffle playback.",
+    ppr: {
+      procedure: `function addUniqueSong(songTitle) {\n  for (var i = 0; i < playlist.length; i++) {\n    if (playlist[i] == songTitle) {\n      return "Already in playlist";\n    }\n  }\n  appendItem(playlist, songTitle);\n  return "Added: " + songTitle;\n}`,
+      call: `onEvent("addBtn", "click", function() {\n  var song = getText("songInput");\n  var msg = addUniqueSong(song);\n  setText("msgLabel", msg);\n});`,
+      listStorage: `var playlist = ["Track A", "Track B", "Track C"];`,
+      listUsage: `onEvent("shuffleBtn", "click", function() {\n  var idx = randomNumber(0, playlist.length - 1);\n  setText("nowPlaying", playlist[idx]);\n});`,
+      full: `var playlist = ["Track A", "Track B", "Track C"];\n\nfunction addUniqueSong(songTitle) {\n  for (var i = 0; i < playlist.length; i++) {\n    if (playlist[i] == songTitle) {\n      return "Already in playlist";\n    }\n  }\n  appendItem(playlist, songTitle);\n  return "Added: " + songTitle;\n}\n\nonEvent("addBtn", "click", function() {\n  var song = getText("songInput");\n  var msg = addUniqueSong(song);\n  setText("msgLabel", msg);\n});\n\nonEvent("shuffleBtn", "click", function() {\n  var idx = randomNumber(0, playlist.length - 1);\n  setText("nowPlaying", playlist[idx]);\n});`
+    },
+    prompts: [
+      {
+        cat: "WR2(a): Algorithm Development",
+        text: "Why is appendItem(playlist, songTitle) placed after the for loop instead of inside an else block inside the loop?",
+        model: "If it were inside an else block inside the loop, the song would be appended on the very first non-matching element before checking the rest of the playlist, allowing duplicates. Placing it after the loop ensures every element is checked first.",
+        nearmiss: "Because it runs better after the loop finishes.",
+        whyModel: "Clearly explains the duplicate bug that occurs if appendItem runs prematurely.",
+        whyMiss: "Too vague—does not explain the logic error.",
+        rubric: ["Explains that all elements must be checked before concluding the song is unique.", "Describes what would go wrong inside an else branch."]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "Provide two different calls to addUniqueSong that test both possible return statements and state the expected output of each.",
+        model: "Call 1: addUniqueSong('Track B') finds a match at index 1 and returns 'Already in playlist' without changing playlist. Call 2: addUniqueSong('Track D') finds no match, appends 'Track D' to playlist, and returns 'Added: Track D'.",
+        nearmiss: "addUniqueSong('Track A') and addUniqueSong('Track C') both test the function.",
+        whyModel: "Covers both return paths and explains the list side effect.",
+        whyMiss: "Both calls hit the exact same return statement ('Already in playlist').",
+        rubric: ["One call with an existing song returning 'Already in playlist'.", "One call with a new song returning 'Added: ...'."]
+      },
+      {
+        cat: "WR2(c): Data and Procedural Abstraction",
+        text: "Explain the difference between the parameter songTitle and the argument song in the PPR.",
+        model: "songTitle is the parameter defined in the function header addUniqueSong(songTitle) that acts as a placeholder. song is the argument passed inside the call addUniqueSong(song) containing the actual text typed in songInput.",
+        nearmiss: "They are both variables that hold the name of the song.",
+        whyModel: "Accurately distinguishes definition placeholder (parameter) from passed value (argument).",
+        whyMiss: "Fails to distinguish parameter from argument.",
+        rubric: ["Identifies songTitle as parameter in function definition.", "Identifies song as argument in function call."]
+      }
+    ]
+  },
+  {
+    id: "p5",
+    title: "Trivia Score Leaderboard",
+    theme: "Games",
+    summary: "Finds the highest score in a list of player scores.",
+    ppr: {
+      procedure: `function findHighScore(minThreshold) {\n  var best = minThreshold;\n  for (var i = 0; i < scores.length; i++) {\n    if (scores[i] > best) {\n      best = scores[i];\n    }\n  }\n  return best;\n}`,
+      call: `onEvent("bestBtn", "click", function() {\n  var top = findHighScore(0);\n  setText("highScoreLabel", "Top: " + top);\n});`,
+      listStorage: `var scores = [40, 85, 62, 91, 77];`,
+      listUsage: `onEvent("saveScoreBtn", "click", function() {\n  appendItem(scores, getNumber("newScoreInput"));\n});`,
+      full: `var scores = [40, 85, 62, 91, 77];\n\nfunction findHighScore(minThreshold) {\n  var best = minThreshold;\n  for (var i = 0; i < scores.length; i++) {\n    if (scores[i] > best) {\n      best = scores[i];\n    }\n  }\n  return best;\n}\n\nonEvent("saveScoreBtn", "click", function() {\n  appendItem(scores, getNumber("newScoreInput"));\n});\n\nonEvent("bestBtn", "click", function() {\n  var top = findHighScore(0);\n  setText("highScoreLabel", "Top: " + top);\n});`
+    },
+    prompts: [
+      {
+        cat: "WR2(a): Algorithm Development",
+        text: "Trace what best holds after each iteration when findHighScore(0) is called with scores = [40, 85, 62, 91, 77].",
+        model: "Initially best=0. i=0 (40>0 -> best=40). i=1 (85>40 -> best=85). i=2 (62>85 false -> best=85). i=3 (91>85 -> best=91). i=4 (77>91 false -> best=91). Returns 91.",
+        nearmiss: "It checks all numbers and returns 91.",
+        whyModel: "Shows exact step-by-step state of best across all 5 indices.",
+        whyMiss: "No trace of intermediate values.",
+        rubric: ["Lists best after each index or clearly shows updates at i=0, 1, 3.", "States final return value is 91."]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "What happens if findHighScore(100) is called with the initial scores list? Is that result accurate?",
+        model: "None of the scores are greater than 100, so best never updates and the function returns 100 even though 100 is not in the scores list. That is inaccurate if the user expects the highest score from the list.",
+        nearmiss: "It returns 91 because 91 is the highest in the list.",
+        whyModel: "Correctly catches the initialization edge case returning 100.",
+        whyMiss: "Ignores that best starts at minThreshold (100).",
+        rubric: ["States it returns 100.", "Explains why (no element exceeds 100)."]
+      },
+      {
+        cat: "WR2(c): Data Abstraction",
+        text: "How would the program change if scores were stored as 5 separate variables instead of a list?",
+        model: "Instead of a single for loop in findHighScore, the programmer would need 5 separate if statements to compare each variable to best, and could not easily add new players at runtime using appendItem.",
+        nearmiss: "It would be longer and harder.",
+        whyModel: "Specifically contrasts separate if statements and inability to use appendItem.",
+        whyMiss: "Too generic ('longer and harder').",
+        rubric: ["Mentions needing separate variables/if statements.", "Mentions inability to dynamically append new scores."]
+      }
+    ]
+  },
+  {
+    id: "p6",
+    title: "Daily Water Intake Tracker",
+    theme: "Health",
+    summary: "Tracks ounces of water consumed and reports progress toward a daily goal.",
+    ppr: {
+      procedure: `function waterStatus(goalOz) {\n  var total = 0;\n  for (var i = 0; i < drinksOz.length; i++) {\n    total = total + drinksOz[i];\n  }\n  if (total >= goalOz) {\n    return "Goal met! (" + total + " oz)";\n  } else {\n    return (goalOz - total) + " oz left";\n  }\n}`,
+      call: `onEvent("updateBtn", "click", function() {\n  var target = getNumber("goalInput");\n  setText("statusLabel", waterStatus(target));\n});`,
+      listStorage: `var drinksOz = [12, 16, 8, 12];`,
+      listUsage: `onEvent("addCupBtn", "click", function() {\n  appendItem(drinksOz, 8);\n});`,
+      full: `var drinksOz = [12, 16, 8, 12];\n\nfunction waterStatus(goalOz) {\n  var total = 0;\n  for (var i = 0; i < drinksOz.length; i++) {\n    total = total + drinksOz[i];\n  }\n  if (total >= goalOz) {\n    return "Goal met! (" + total + " oz)";\n  } else {\n    return (goalOz - total) + " oz left";\n  }\n}\n\nonEvent("addCupBtn", "click", function() {\n  appendItem(drinksOz, 8);\n});\n\nonEvent("updateBtn", "click", function() {\n  var target = getNumber("goalInput");\n  setText("statusLabel", waterStatus(target));\n});`
+    },
+    prompts: [
+      {
+        cat: "WR1: Program Design, Function, and Purpose",
+        text: "Describe one user interaction in this app and its effect on the program's data.",
+        model: "When the user clicks addCupBtn, the event handler appends the value 8 to the end of the drinksOz list, increasing the stored water intake total by 8 ounces.",
+        nearmiss: "Clicking a button updates the water.",
+        whyModel: "Names the exact button (addCupBtn), list (drinksOz), and value appended (8).",
+        whyMiss: "Does not name the component or data change.",
+        rubric: ["Names button event (addCupBtn or updateBtn).", "States exact data or UI change."]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "Give two calls to waterStatus that execute different branches of the if/else statement using the initial drinksOz list [12, 16, 8, 12].",
+        model: "The initial sum is 48 oz. Calling waterStatus(48) evaluates 48 >= 48 as true and returns 'Goal met! (48 oz)'. Calling waterStatus(64) evaluates 48 >= 64 as false and returns '16 oz left'.",
+        nearmiss: "waterStatus(32) and waterStatus(48).",
+        whyModel: "Tests the boundary condition (48) and the false branch (64) with exact strings.",
+        whyMiss: "Both 32 and 48 satisfy 48 >= goalOz, executing the same branch.",
+        rubric: ["Computes total = 48.", "Tests >= branch with accurate output.", "Tests < branch with accurate output."]
+      },
+      {
+        cat: "WR2(c): Procedural Abstraction",
+        text: "Explain how waterStatus uses sequencing, selection, and iteration.",
+        model: "Sequencing: initializes total to 0, then runs the loop, then checks the if/else. Iteration: the for loop sums every element in drinksOz. Selection: the if/else chooses between returning 'Goal met!' or the remaining ounces.",
+        nearmiss: "It has a loop and an if statement.",
+        whyModel: "Clearly maps all three required control structures to exact code lines.",
+        whyMiss: "Omits sequencing and does not explain what each structure does.",
+        rubric: ["Explains sequencing.", "Explains iteration (for loop).", "Explains selection (if/else)."]
+      }
+    ]
+  },
+  {
+    id: "p7",
+    title: "Pet Adoption Filter",
+    theme: "Community",
+    summary: "Counts adoptable pets matching a user's preferred species.",
+    ppr: {
+      procedure: `function countSpecies(kind) {\n  var count = 0;\n  for (var i = 0; i < petSpecies.length; i++) {\n    if (petSpecies[i] == kind) {\n      count = count + 1;\n    }\n  }\n  return count;\n}`,
+      call: `onEvent("filterBtn", "click", function() {\n  var chosen = getText("speciesDropdown");\n  setText("countLabel", countSpecies(chosen) + " available");\n});`,
+      listStorage: `var petNames = ["Buddy", "Mittens", "Rex", "Luna"];\nvar petSpecies = ["Dog", "Cat", "Dog", "Cat"];`,
+      listUsage: `onEvent("adoptBtn", "click", function() {\n  removeItem(petNames, 0);\n  removeItem(petSpecies, 0);\n});`,
+      full: `var petNames = ["Buddy", "Mittens", "Rex", "Luna"];\nvar petSpecies = ["Dog", "Cat", "Dog", "Cat"];\n\nfunction countSpecies(kind) {\n  var count = 0;\n  for (var i = 0; i < petSpecies.length; i++) {\n    if (petSpecies[i] == kind) {\n      count = count + 1;\n    }\n  }\n  return count;\n}\n\nonEvent("filterBtn", "click", function() {\n  var chosen = getText("speciesDropdown");\n  setText("countLabel", countSpecies(chosen) + " available");\n});\n\nonEvent("adoptBtn", "click", function() {\n  removeItem(petNames, 0);\n  removeItem(petSpecies, 0);\n});`
+    },
+    prompts: [
+      {
+        cat: "WR1: Program Design, Function, and Purpose",
+        text: "Why is it important that adoptBtn removes index 0 from BOTH petNames and petSpecies?",
+        model: "Because petNames and petSpecies are parallel lists where each index represents the same pet. Removing from only one list would shift the indices and mismatch pets with the wrong species.",
+        nearmiss: "So the lists stay neat.",
+        whyModel: "Explains the parallel-list index alignment invariant.",
+        whyMiss: "Too vague.",
+        rubric: ["Mentions parallel lists / matching indices.", "Explains mismatch bug if only one is removed."]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "Describe what countSpecies('Dog') returns before and after adoptBtn is clicked once.",
+        model: "Before clicking adoptBtn, petSpecies has two 'Dog' entries (indices 0 and 2), so it returns 2. Clicking adoptBtn removes index 0 ('Dog'), leaving one 'Dog', so countSpecies('Dog') returns 1.",
+        nearmiss: "It returns 2 then 0.",
+        whyModel: "Correctly tracks removal at index 0 leaving index 2 ('Dog').",
+        whyMiss: "Incorrect count after removal.",
+        rubric: ["States before = 2.", "States after = 1.", "Explains index 0 ('Dog') was removed."]
+      },
+      {
+        cat: "WR2(c): Data Abstraction",
+        text: "How does countSpecies avoid duplicating code when filtering for 'Dog', 'Cat', and 'Rabbit'?",
+        model: "By accepting the parameter kind, one single loop inside countSpecies can count any species passed as an argument instead of writing separate countDogs, countCats, and countRabbits functions.",
+        nearmiss: "It uses a function.",
+        whyModel: "Connects parameter kind to eliminating duplicate counting procedures.",
+        whyMiss: "Does not name the parameter or explain reusability.",
+        rubric: ["Names parameter kind.", "Explains avoiding separate functions for each species."]
+      }
+    ]
+  },
+  {
+    id: "p8",
+    title: "Road Trip Fuel Estimator",
+    theme: "Travel",
+    summary: "Calculates total gallons needed across multiple trip legs given a vehicle's MPG.",
+    ppr: {
+      procedure: `function totalGallons(mpg) {\n  var totalMiles = 0;\n  for (var i = 0; i < legMiles.length; i++) {\n    totalMiles = totalMiles + legMiles[i];\n  }\n  if (mpg > 0) {\n    return totalMiles / mpg;\n  }\n  return 0;\n}`,
+      call: `onEvent("estimateBtn", "click", function() {\n  var carMpg = getNumber("mpgInput");\n  var gal = totalGallons(carMpg);\n  setText("fuelLabel", gal.toFixed(1) + " gallons");\n});`,
+      listStorage: `var legMiles = [120, 85, 145];`,
+      listUsage: `onEvent("addLegBtn", "click", function() {\n  appendItem(legMiles, getNumber("legInput"));\n});`,
+      full: `var legMiles = [120, 85, 145];\n\nfunction totalGallons(mpg) {\n  var totalMiles = 0;\n  for (var i = 0; i < legMiles.length; i++) {\n    totalMiles = totalMiles + legMiles[i];\n  }\n  if (mpg > 0) {\n    return totalMiles / mpg;\n  }\n  return 0;\n}\n\nonEvent("addLegBtn", "click", function() {\n  appendItem(legMiles, getNumber("legInput"));\n});\n\nonEvent("estimateBtn", "click", function() {\n  var carMpg = getNumber("mpgInput");\n  var gal = totalGallons(carMpg);\n  setText("fuelLabel", gal.toFixed(1) + " gallons");\n});`
+    },
+    prompts: [
+      {
+        cat: "WR2(a): Algorithm Development",
+        text: "Why does totalGallons include the condition if (mpg > 0)?",
+        model: "To prevent dividing by zero (or returning a negative/invalid gallon count) if the user enters 0 or a negative number in mpgInput.",
+        nearmiss: "To make sure the car works.",
+        whyModel: "Identifies division-by-zero / negative input guard.",
+        whyMiss: "Not connected to the code logic.",
+        rubric: ["Mentions preventing division by zero or negative MPG.", "Notes it safely returns 0 otherwise."]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "Using legMiles = [120, 85, 145], give two calls to totalGallons that execute different paths and state their returned values.",
+        model: "Total miles is 350. Calling totalGallons(35) enters if (mpg > 0) and returns 10. Calling totalGallons(0) skips the if statement and returns 0.",
+        nearmiss: "totalGallons(25) and totalGallons(35).",
+        whyModel: "Covers both positive and zero/negative branches with accurate math.",
+        whyMiss: "Both 25 and 35 take the exact same branch.",
+        rubric: ["Computes totalMiles = 350.", "Valid mpg > 0 call with exact return.", "Valid mpg <= 0 call returning 0."]
+      },
+      {
+        cat: "WR2(c): Data Abstraction",
+        text: "Explain how the list legMiles manages complexity for a multi-stop road trip.",
+        model: "legMiles holds all trip segment distances in one list, so a user can append any number of stops and totalGallons sums them automatically using a loop over legMiles.length.",
+        nearmiss: "It holds miles in an array.",
+        whyModel: "Explains scalability with appendItem and legMiles.length.",
+        whyMiss: "Just defines a list.",
+        rubric: ["Names legMiles.", "Explains dynamic sizing / looping without fixed variables."]
+      }
+    ]
+  },
+  {
+    id: "p9",
+    title: "Spelling Practice Checker",
+    theme: "Education",
+    summary: "Checks whether a word is spelled correctly against a target list and logs misses.",
+    ppr: {
+      procedure: `function gradeWord(attempt, idx) {\n  if (attempt == wordBank[idx]) {\n    return "Correct";\n  } else {\n    appendItem(missedWords, wordBank[idx]);\n    return "Misspelled";\n  }\n}`,
+      call: `onEvent("checkBtn", "click", function() {\n  var userWord = getText("wordInput");\n  setText("resultLabel", gradeWord(userWord, currentIdx));\n});`,
+      listStorage: `var wordBank = ["receive", "separate", "calendar", "rhythm"];\nvar missedWords = [];`,
+      listUsage: `onEvent("missedBtn", "click", function() {\n  setText("missedLabel", "Review: " + missedWords.join(", "));\n});`,
+      full: `var wordBank = ["receive", "separate", "calendar", "rhythm"];\nvar missedWords = [];\nvar currentIdx = 0;\n\nfunction gradeWord(attempt, idx) {\n  if (attempt == wordBank[idx]) {\n    return "Correct";\n  } else {\n    appendItem(missedWords, wordBank[idx]);\n    return "Misspelled";\n  }\n}\n\nonEvent("checkBtn", "click", function() {\n  var userWord = getText("wordInput");\n  setText("resultLabel", gradeWord(userWord, currentIdx));\n});\n\nonEvent("missedBtn", "click", function() {\n  setText("missedLabel", "Review: " + missedWords.join(", "));\n});`
+    },
+    prompts: [
+      {
+        cat: "WR1: Program Design, Function, and Purpose",
+        text: "Explain how missedWords helps the user beyond just displaying 'Misspelled'.",
+        model: "When a word is misspelled, the else branch appends the correct spelling wordBank[idx] into missedWords. Clicking missedBtn later displays all missed words joined together so the student knows which words to review.",
+        nearmiss: "It saves words the user got wrong.",
+        whyModel: "Traces the full flow from appendItem to missedBtn display.",
+        whyMiss: "Leaves out how the user actually sees the review list.",
+        rubric: ["States correct spelling is appended to missedWords.", "Explains missedBtn displays them for review."]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "Give two calls to gradeWord using idx = 1 that execute different branches and describe the effect on missedWords.",
+        model: "Call 1: gradeWord('separate', 1) matches wordBank[1], returns 'Correct', and leaves missedWords unchanged. Call 2: gradeWord('seperate', 1) does not match, appends 'separate' to missedWords, and returns 'Misspelled'.",
+        nearmiss: "gradeWord('receive', 0) and gradeWord('calendar', 2).",
+        whyModel: "Uses idx=1 correctly and describes both return value and list mutation.",
+        whyMiss: "Wrong index and both calls hit the true branch.",
+        rubric: ["Correct match call at idx=1.", "Incorrect attempt call at idx=1 appending 'separate' to missedWords."]
+      },
+      {
+        cat: "WR2(c): Procedural Abstraction",
+        text: "Name the two parameters of gradeWord and explain what each represents.",
+        model: "attempt is the string the user typed as their spelling guess, and idx is the numeric index of the target word inside wordBank.",
+        nearmiss: "userWord and currentIdx.",
+        whyModel: "Correctly names the parameters from the definition, not the arguments from the call.",
+        whyMiss: "Confused the arguments (userWord, currentIdx) with the parameters (attempt, idx).",
+        rubric: ["Identifies attempt.", "Identifies idx.", "Accurately defines both."]
+      }
+    ]
+  },
+  {
+    id: "p10",
+    title: "Recycling Bin Sorter",
+    theme: "Environment",
+    summary: "Tells users whether an item belongs in the Recycling bin or Trash bin.",
+    ppr: {
+      procedure: `function sortItem(itemName) {\n  for (var i = 0; i < recyclables.length; i++) {\n    if (recyclables[i] == itemName) {\n      return "Recycling Bin";\n    }\n  }\n  return "Trash Bin";\n}`,
+      call: `onEvent("sortBtn", "click", function() {\n  var thing = getText("itemInput");\n  setText("binLabel", sortItem(thing));\n});`,
+      listStorage: `var recyclables = ["paper", "cardboard", "glass bottle", "aluminum can"];`,
+      listUsage: `onEvent("addRecycleBtn", "click", function() {\n  appendItem(recyclables, getText("newRecycleInput"));\n});`,
+      full: `var recyclables = ["paper", "cardboard", "glass bottle", "aluminum can"];\n\nfunction sortItem(itemName) {\n  for (var i = 0; i < recyclables.length; i++) {\n    if (recyclables[i] == itemName) {\n      return "Recycling Bin";\n    }\n  }\n  return "Trash Bin";\n}\n\nonEvent("sortBtn", "click", function() {\n  var thing = getText("itemInput");\n  setText("binLabel", sortItem(thing));\n});\n\nonEvent("addRecycleBtn", "click", function() {\n  appendItem(recyclables, getText("newRecycleInput"));\n});`
+    },
+    prompts: [
+      {
+        cat: "WR1: Program Design, Function, and Purpose",
+        text: "Identify the input and output when a user checks an item in this app.",
+        model: "The input is the text string entered in itemInput when sortBtn is clicked. The output is either 'Recycling Bin' or 'Trash Bin' displayed in binLabel.",
+        nearmiss: "The input is recyclables and the output is sorting.",
+        whyModel: "Distinguishes UI input (itemInput) from the internal list (recyclables) and names exact output.",
+        whyMiss: "Confuses the stored list with the user's input.",
+        rubric: ["Names itemInput as input.", "Names 'Recycling Bin' / 'Trash Bin' in binLabel as output."]
+      },
+      {
+        cat: "WR2(b): Errors and Testing",
+        text: "What does sortItem('Paper') (with a capital P) return, and why might that be considered a usability bug?",
+        model: "Because string comparison (==) is case-sensitive, 'Paper' does not equal 'paper' in recyclables. The function returns 'Trash Bin', incorrectly telling the user to throw away a recyclable item.",
+        nearmiss: "It returns Recycling Bin because paper is in the list.",
+        whyModel: "Identifies case sensitivity and its impact on the user.",
+        whyMiss: "Assumes == ignores capitalization.",
+        rubric: ["States it returns 'Trash Bin'.", "Explains case sensitivity ('Paper' != 'paper')."]
+      },
+      {
+        cat: "WR2(c): Data Abstraction",
+        text: "How does the list recyclables make updating local recycling rules simple?",
+        model: "New recyclable items can be added directly using appendItem(recyclables, ...) without rewriting the sortItem function or adding new if/else conditions, because the for loop dynamically checks up to recyclables.length.",
+        nearmiss: "It makes the code shorter.",
+        whyModel: "Connects appendItem and recyclables.length to maintainability.",
+        whyMiss: "Too vague ('shorter').",
+        rubric: ["Names recyclables.", "Explains no changes needed to sortItem when items are appended."]
+      }
+    ]
+  }
+];
+
+// ============================================================================
+//  3. DATA: 6 FIND-THE-MISTAKES CHALLENGES
+// ============================================================================
+const MISTAKES_CHALLENGES = [
+  {
+    id: "m1",
+    title: "Challenge 1: Data Abstraction Deduction",
+    cat: "WR2(c): Data Abstraction",
+    prompt: "Identify the list used to manage complexity and explain how the program would differ without it.",
+    code: `var quizWords = ["loop", "variable", "boolean", "list"];\nfunction showWord(idx) {\n  setText("wordLabel", quizWords[idx]);\n}`,
+    flawedAnswerHtml: `The list <span class="flaw-highlight">makes the program easier to read and more organized</span> because it holds the words.`,
+    options: [
+      { id: "a", text: "Does not name the specific list identifier (quizWords).", isMistake: true, why: "AP CSP rubrics require naming the exact list variable (quizWords)." },
+      { id: "b", text: "Gives a vague 'easier to read / more organized' statement instead of explaining how it avoids duplicate variables or enables indexing/iteration.", isMistake: true, why: "Generic statements like 'organized' do not earn credit for managing complexity." },
+      { id: "c", text: "References a for loop that is not visible in the snippet.", isMistake: false, why: "The student answer does not actually mention a for loop." },
+      { id: "d", text: "Confuses parameter with argument.", isMistake: false, why: "Parameters/arguments are not mentioned in this flawed answer." }
+    ],
+    corrected: "The list quizWords stores all quiz vocabulary in one structure. Without quizWords, the developer would have to declare separate variables (word1, word2, word3, word4) and use multiple if statements to display the selected word instead of indexing quizWords[idx]."
+  },
+  {
+    id: "m2",
+    title: "Challenge 2: Invalid Test Case",
+    cat: "WR2(b): Errors and Testing",
+    prompt: "Give two calls to canVote(age) that execute different branches of the if/else statement and state the expected output of each.",
+    code: `function canVote(age) {\n  if (age >= 18) {\n    return "Eligible";\n  } else {\n    return "Not yet";\n  }\n}`,
+    flawedAnswerHtml: `First call: <span class="flaw-highlight">canVote(20)</span> returns "Eligible". Second call: <span class="flaw-highlight">canVote(18)</span> returns "Not yet".`,
+    options: [
+      { id: "a", text: "Provides a test case (18) that triggers the same branch as 20 because the condition uses >=.", isMistake: true, why: "18 >= 18 is true, so both calls execute the if branch." },
+      { id: "b", text: "States an incorrect expected output for canVote(18).", isMistake: true, why: "canVote(18) returns 'Eligible', not 'Not yet'." },
+      { id: "c", text: "Does not name the procedure canVote.", isMistake: false, why: "It explicitly names canVote." },
+      { id: "d", text: "Misses stating the expected output for the first call.", isMistake: false, why: "It states 'Eligible' for canVote(20)." }
+    ],
+    corrected: "First call: canVote(18) executes the if branch (18 >= 18 is true) and returns 'Eligible'. Second call: canVote(17) executes the else branch (17 >= 18 is false) and returns 'Not yet'."
+  },
+  {
+    id: "m3",
+    title: "Challenge 3: Parameter vs. Argument",
+    cat: "WR2(c): Procedural Abstraction",
+    prompt: "Identify the parameter in the procedure definition and explain how it is used in the procedure call.",
+    code: `function doubleScore(pts) {\n  return pts * 2;\n}\nonEvent("bonusBtn", "click", function() {\n  var newTotal = doubleScore(currentPts);\n});`,
+    flawedAnswerHtml: `The parameter is <span class="flaw-highlight">currentPts</span>, which is multiplied by 2 inside doubleScore.`,
+    options: [
+      { id: "a", text: "Confuses the argument (currentPts) with the parameter (pts).", isMistake: true, why: "pts is the parameter in the function definition; currentPts is the argument in the call." },
+      { id: "b", text: "Misses explaining how the parameter is used in the procedure call.", isMistake: true, why: "The prompt asked both to identify the parameter AND explain how the call uses it." },
+      { id: "c", text: "Incorrectly states multiplication by 2.", isMistake: false, why: "The function really does multiply by 2." }
+    ],
+    corrected: "The parameter in the definition is pts. When doubleScore(currentPts) is called inside the bonusBtn event, the argument currentPts is passed into pts, multiplied by 2, and returned to newTotal."
+  },
+  {
+    id: "m4",
+    title: "Challenge 4: Missing Part of Two-Part Prompt",
+    cat: "WR1: Purpose & Functionality",
+    prompt: "Describe one input to the program and explain its effect on the program's output.",
+    code: `onEvent("tempBtn", "click", function() {\n  var c = getNumber("celsiusInput");\n  var f = (c * 9 / 5) + 32;\n  setText("fahrenheitLabel", f + " °F");\n});`,
+    flawedAnswerHtml: `The user enters a number into <span class="flaw-highlight">celsiusInput</span> and clicks tempBtn.`,
+    options: [
+      { id: "a", text: "Misses the second part of a two-part prompt (does not explain the effect on the output).", isMistake: true, why: "It stops after naming the input and never explains the conversion or fahrenheitLabel output." },
+      { id: "b", text: "Uses an invalid formula for Celsius to Fahrenheit.", isMistake: false, why: "The student didn't write a formula at all." },
+      { id: "c", text: "Fails to name the input component.", isMistake: false, why: "It correctly names celsiusInput." }
+    ],
+    corrected: "The user enters a temperature in Celsius into celsiusInput and clicks tempBtn. The program converts that number using (c * 9 / 5) + 32 and displays the resulting Fahrenheit value followed by ' °F' in fahrenheitLabel."
+  },
+  {
+    id: "m5",
+    title: "Challenge 5: Hallucinating Code Not in the PPR",
+    cat: "WR2(a): Algorithm Development",
+    prompt: "Based only on the PPR shown, explain what happens when checkout() runs.",
+    code: `function checkout(subtotal) {\n  if (subtotal >= 50) {\n    return subtotal;\n  } else {\n    return subtotal + 5;\n  }\n}`,
+    flawedAnswerHtml: `It checks if the user is a <span class="flaw-highlight">VIP member in the users list</span> and if not, adds $5 shipping.`,
+    options: [
+      { id: "a", text: "References code/data (VIP member, users list) that is not visible in the PPR.", isMistake: true, why: "Readers only award credit for logic actually shown in the code segment." },
+      { id: "b", text: "Does not mention the actual condition (subtotal >= 50).", isMistake: true, why: "The real condition waiving the $5 fee is subtotal >= 50." },
+      { id: "c", text: "Wrongly states the fee is $5.", isMistake: false, why: "Adding 5 really is shown in the else branch." }
+    ],
+    corrected: "checkout(subtotal) checks whether subtotal is greater than or equal to 50. If it is, it returns subtotal unchanged. Otherwise, it returns subtotal + 5."
+  },
+  {
+    id: "m6",
+    title: "Challenge 6: Generic Algorithm Summary",
+    cat: "WR2(a): Algorithm Development",
+    prompt: "Explain how the loop in countPassing calculates the number of passing grades.",
+    code: `function countPassing(grades) {\n  var passed = 0;\n  for (var i = 0; i < grades.length; i++) {\n    if (grades[i] >= 60) {\n      passed = passed + 1;\n    }\n  }\n  return passed;\n}`,
+    flawedAnswerHtml: `<span class="flaw-highlight">The code loops through the grades and counts how many passed.</span>`,
+    options: [
+      { id: "a", text: "Describes behavior broadly without naming passed, grades[i], or the condition >= 60.", isMistake: true, why: "Too high-level; restating the prompt earns 0 points on FRQs." },
+      { id: "b", text: "Omits the starting value (passed = 0) and increment (passed = passed + 1).", isMistake: true, why: "Explaining the accumulator requires stating initialization and update." },
+      { id: "c", text: "Incorrectly uses < instead of >=.", isMistake: false, why: "The student didn't write an inequality at all." }
+    ],
+    corrected: "passed is initialized to 0. The for loop iterates index i from 0 to grades.length - 1. On each iteration, if grades[i] >= 60 is true, passed is incremented by 1. After the loop finishes, passed is returned."
+  }
+];
+
+// ============================================================================
+//  4. STATE & LOCALSTORAGE
+// ============================================================================
+const STORAGE_KEY = "apcsp_bluebook_studio_v1";
+let state = loadState();
+let timerInterval = null;
+
+// Runtime view state
+let view = "home"; // home | samplesList | sampleView | practiceList | practiceExam | practiceFeedback | mistakesList | mistakeView
+let activeId = null;
+let activeTab = "procedure";
+let activePromptIdx = 0;
+let showAnnotations = true;
+let untimedPref = false;
+let timerHidden = false;
+let remainingSeconds = 0;
+let examElapsedSeconds = 0;
+let mistakeSelections = {};
+let mistakeChecked = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    samplesViewed: {},
+    practiceDrafts: {},     // examId -> { answers: [], flags: [], elapsed: 0 }
+    practiceResults: {},    // examId -> { answers: [], rubricChecks: {}, score: 0, max: 0, elapsed: 0 }
+    mistakesDone: {}        // mistakeId -> true
+  };
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function resetProgress() {
+  openConfirmModal("Reset All Progress?", "This will clear your saved drafts, self-grading scores, viewed walkthroughs, and completed mistake challenges from this browser.", () => {
+    state = { samplesViewed: {}, practiceDrafts: {}, practiceResults: {}, mistakesDone: {} };
+    saveState();
+    render();
+  });
+}
+
+// ============================================================================
+//  5. LIGHTWEIGHT JS SYNTAX HIGHLIGHTER WITH LINE NUMBERS
+// ============================================================================
+function escapeHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function highlightLine(raw) {
+  let s = escapeHtml(raw);
+  const strings = [];
+  s = s.replace(/(&quot;|"[^"]*"|'[^']*')/g, (m) => {
+    strings.push(`<span class="tok-str">${m}</span>`);
+    return `___STR_${strings.length - 1}___`;
+  });
+  s = s.replace(/(\/\/.*)$/, '<span class="tok-cmt">$1</span>');
+  s = s.replace(/\b(var|function|if|else|for|return|true|false)\b/g, '<span class="tok-kw">$1</span>');
+  s = s.replace(/\b(onEvent|getText|getNumber|setText|setProperty|appendItem|removeItem|insertItem|randomNumber)\b/g, '<span class="tok-fn">$1</span>');
+  s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+  s = s.replace(/___STR_(\d+)___/g, (_, idx) => strings[idx]);
+  return s;
+}
+function renderCodeBlock(title, code) {
+  const lines = code.split("\n");
+  const rows = lines.map((line, i) =>
+    `<tr><td class="ln">${i + 1}</td><td class="code-line">${highlightLine(line) || " "}</td></tr>`
+  ).join("");
+  return `
+    <div class="code-card">
+      <div class="code-card-head">
+        <span>${escapeHtml(title)}</span>
+        <span>App Lab JS</span>
+      </div>
+      <div class="code-scroll"><table class="code-table">${rows}</table></div>
+    </div>`;
+}
+
+// ============================================================================
+//  6. TIMER HELPERS
+// ============================================================================
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+function formatTime(sec) {
+  const s = Math.max(0, sec);
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2,"0")}:${String(r).padStart(2,"0")}`;
+}
+function startExamTimer(totalSec) {
+  stopTimer();
+  remainingSeconds = totalSec;
+  timerInterval = setInterval(() => {
+    examElapsedSeconds++;
+    if (!untimedPref) {
+      remainingSeconds = Math.max(0, remainingSeconds - 1);
+      updateTimerDisplay();
+      if (remainingSeconds === 0) {
+        stopTimer();
+        submitPracticeExam(true);
+      }
+    }
+  }, 1000);
+}
+function updateTimerDisplay() {
+  const el = document.getElementById("timerReadout");
+  const box = document.getElementById("timerBox");
+  if (!el || !box) return;
+  if (untimedPref) {
+    el.textContent = "Untimed";
+    box.classList.remove("low");
+  } else if (timerHidden) {
+    el.textContent = "••:••";
+    box.classList.remove("low");
+  } else {
+    el.textContent = formatTime(remainingSeconds);
+    box.classList.toggle("low", remainingSeconds <= 300);
+  }
+}
+
+// ============================================================================
+//  7. NAVIGATION & MODALS
+// ============================================================================
+function goHome() { stopTimer(); view = "home"; render(); }
+function goSamples() { stopTimer(); view = "samplesList"; render(); }
+function openSample(id) {
+  stopTimer();
+  activeId = id;
+  activeTab = "procedure";
+  showAnnotations = true;
+  state.samplesViewed[id] = true;
+  saveState();
+  view = "sampleView";
+  render();
+}
+function goPracticeList() { stopTimer(); view = "practiceList"; render(); }
+function launchPractice(id) {
+  const exam = PRACTICE_EXAMS.find(e => e.id === id);
+  activeId = id;
+  activeTab = "procedure";
+  activePromptIdx = 0;
+  if (!state.practiceDrafts[id]) {
+    state.practiceDrafts[id] = {
+      answers: exam.prompts.map(() => ""),
+      flags: exam.prompts.map(() => false)
+    };
+    saveState();
+  }
+  examElapsedSeconds = 0;
+  timerHidden = false;
+  startExamTimer(exam.prompts.length * 15 * 60);
+  view = "practiceExam";
+  render();
+}
+function openFeedback(id) {
+  stopTimer();
+  activeId = id;
+  view = "practiceFeedback";
+  render();
+}
+function goMistakesList() { stopTimer(); view = "mistakesList"; render(); }
+function openMistake(id) {
+  stopTimer();
+  activeId = id;
+  mistakeSelections = {};
+  mistakeChecked = false;
+  view = "mistakeView";
+  render();
+}
+
+function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
+function openConfirmModal(title, body, onConfirm) {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="popover-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card">
+        <h3>${escapeHtml(title)}</h3>
+        <p class="muted" style="margin:0 0 20px">${escapeHtml(body)}</p>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button class="btn secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn danger" id="confirmActionBtn">Confirm</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("confirmActionBtn").onclick = () => { closeModal(); onConfirm(); };
+}
+function openDirections() {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="popover-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card">
+        <h3>Bluebook Practice Directions (AP CSP FRQ)</h3>
+        <p style="font-size:0.9rem;color:var(--text-muted)">Use the tabs on the left to inspect your <strong>Personalized Project Reference (PPR)</strong> segments: <em>Procedure</em>, <em>Procedure Call</em>, <em>List Storage</em>, and <em>List Usage</em>.</p>
+        <ul style="font-size:0.9rem;padding-left:20px;color:var(--text)">
+          <li>Always name exact identifiers (list names, parameter names, procedure names) in your response.</li>
+          <li>When testing two paths, verify which branch your argument actually triggers.</li>
+          <li>Use <strong>Mark for Review</strong> and the <strong>Question Navigator</strong> to manage your time.</li>
+          <li>After submitting a mini-exam, self-score your answers honestly using the official-style rubric checklist.</li>
+        </ul>
+        <div style="text-align:right;margin-top:16px">
+          <button class="btn" onclick="closeModal()">Got It</button>
+        </div>
+      </div>
+    </div>`;
+}
+function openNavigator() {
+  const exam = PRACTICE_EXAMS.find(e => e.id === activeId);
+  const draft = state.practiceDrafts[activeId];
+  const tiles = exam.prompts.map((p, i) => {
+    const answered = (draft.answers[i] || "").trim().length > 0;
+    const flagged = !!draft.flags[i];
+    return `<button class="q-tile ${answered ? 'answered' : ''} ${flagged ? 'flagged' : ''} ${i === activePromptIdx ? 'current' : ''}"
+      onclick="activePromptIdx=${i};closeModal();render();">
+      Q${i + 1}
+      <small>${answered ? 'Answered' : 'Unanswered'}${flagged ? ' · ★' : ''}</small>
+    </button>`;
+  }).join("");
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="popover-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card">
+        <h3>Question Navigator — ${escapeHtml(exam.title)}</h3>
+        <p class="muted" style="font-size:0.86rem;margin:0">Green = Answered · Amber border = Marked for Review</p>
+        <div class="nav-grid">${tiles}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+          <button class="btn secondary" onclick="closeModal()">Close</button>
+          <button class="btn success" onclick="closeModal();submitPracticeExam(false);">Submit Mini-Exam</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ============================================================================
+//  8. RENDER FUNCTIONS
+// ============================================================================
+function render() {
+  const app = document.getElementById("app");
+  const footer = document.getElementById("examFooter");
+  const titleEl = document.getElementById("topbarTitle");
+  const modeEl = document.getElementById("topbarMode");
+  const centerEl = document.getElementById("topbarCenter");
+  const rightEl = document.getElementById("topbarRight");
+
+  app.className = "app-shell";
+  footer.classList.add("hidden");
+  centerEl.innerHTML = "";
+  rightEl.innerHTML = `<button class="nav-btn" onclick="openDirections()">Directions</button>`;
+
+  if (view === "home") {
+    titleEl.textContent = "AP CSP FRQ Practice Studio";
+    modeEl.textContent = "Bluebook Sim";
+    renderHome(app);
+  } else if (view === "samplesList") {
+    titleEl.textContent = "Sample Walkthroughs";
+    modeEl.textContent = "5 Annotated Apps";
+    renderSamplesList(app);
+  } else if (view === "sampleView") {
+    const s = SAMPLES.find(x => x.id === activeId);
+    titleEl.textContent = s.title;
+    modeEl.textContent = "Walkthrough";
+    rightEl.innerHTML = `
+      <button class="nav-btn ${showAnnotations ? 'active' : ''}" onclick="showAnnotations=!showAnnotations;render();">${showAnnotations ? 'Hide' : 'Show'} Annotations</button>
+      <button class="nav-btn" onclick="goSamples()">All Samples</button>
+      <button class="nav-btn" onclick="openDirections()">Directions</button>`;
+    app.className = "app-shell exam-mode";
+    renderSampleView(app, s);
+  } else if (view === "practiceList") {
+    titleEl.textContent = "Practice Exam Mode";
+    modeEl.textContent = "10 Mini-Exams";
+    renderPracticeList(app);
+  } else if (view === "practiceExam") {
+    const exam = PRACTICE_EXAMS.find(x => x.id === activeId);
+    titleEl.textContent = exam.title;
+    modeEl.textContent = `Mini-Exam (${exam.prompts.length} Qs)`;
+    centerEl.innerHTML = `
+      <div class="timer-box" id="timerBox">
+        <span id="timerReadout">${untimedPref ? 'Untimed' : formatTime(remainingSeconds)}</span>
+        <button class="nav-btn icon-only" onclick="timerHidden=!timerHidden;updateTimerDisplay();">${timerHidden ? 'Show' : 'Hide'}</button>
+        <button class="nav-btn icon-only" onclick="untimedPref=!untimedPref;updateTimerDisplay();">${untimedPref ? 'Timed' : 'Untimed'}</button>
+      </div>`;
+    app.className = "app-shell exam-mode";
+    footer.classList.remove("hidden");
+    renderPracticeExam(app, footer, exam);
+    updateTimerDisplay();
+  } else if (view === "practiceFeedback") {
+    const exam = PRACTICE_EXAMS.find(x => x.id === activeId);
+    titleEl.textContent = exam.title + " — Feedback";
+    modeEl.textContent = "Self-Grading Rubric";
+    rightEl.innerHTML = `
+      <button class="nav-btn" onclick="window.print()">Print / Save PDF</button>
+      <button class="nav-btn" onclick="goPracticeList()">All Exams</button>`;
+    renderPracticeFeedback(app, exam);
+  } else if (view === "mistakesList") {
+    titleEl.textContent = "Find the Mistakes";
+    modeEl.textContent = "6 Challenges";
+    renderMistakesList(app);
+  } else if (view === "mistakeView") {
+    const m = MISTAKES_CHALLENGES.find(x => x.id === activeId);
+    titleEl.textContent = m.title;
+    modeEl.textContent = "Error Spotting";
+    rightEl.innerHTML = `<button class="nav-btn" onclick="goMistakesList()">All Challenges</button>`;
+    renderMistakeView(app, m);
+  }
+}
+
+function renderHome(el) {
+  const sDone = Object.keys(state.samplesViewed).length;
+  const pDone = Object.keys(state.practiceResults).length;
+  const mDone = Object.keys(state.mistakesDone).length;
+  el.innerHTML = `
+    <section class="hero">
+      <div>
+        <h1>AP CSP FRQ Practice Studio</h1>
+        <p>Practice the AP Computer Science Principles Free Response Questions in a realistic Bluebook-style split-screen environment using Code.org App Lab JavaScript PPRs—no prior app needed.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-chip"><div class="num">${sDone}/5</div><div class="lbl">Samples</div></div>
+        <div class="stat-chip"><div class="num">${pDone}/10</div><div class="lbl">Mini-Exams</div></div>
+        <div class="stat-chip"><div class="num">${mDone}/6</div><div class="lbl">Mistakes</div></div>
+      </div>
+    </section>
+
+    <div class="hub-grid">
+      <div class="hub-card">
+        <span class="hub-badge blue">Mode 1 · Guided</span>
+        <h2>Sample Walkthroughs</h2>
+        <p>Explore 5 annotated App Lab JavaScript apps with authentic PPR tabs, collapsible callouts highlighting lists/parameters/loops, and high-scoring FRQ breakdowns.</p>
+        <button class="btn" onclick="goSamples()">Explore 5 Samples</button>
+      </div>
+
+      <div class="hub-card">
+        <span class="hub-badge green">Mode 2 · Exam Sim</span>
+        <h2>Practice Exam Mode</h2>
+        <p>Take 10 distinct mini-exams (3–4 WR1/WR2 prompts per PPR) with optional 15-min/prompt countdown timer, Mark for Review, Question Navigator, and Self-Grading Rubric.</p>
+        <button class="btn" onclick="goPracticeList()">Start Practice Exams</button>
+      </div>
+
+      <div class="hub-card">
+        <span class="hub-badge amber">Mode 3 · Diagnostics</span>
+        <h2>Find the Mistakes</h2>
+        <p>Act like an AP Reader across 6 interactive challenges. Identify exactly which rubric deductions cause flawed student answers to lose the point.</p>
+        <button class="btn" onclick="goMistakesList()">Open 6 Challenges</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:0.84rem;color:var(--text-muted)">
+      <span>All progress is saved locally in your browser (zero external dependencies, GitHub Pages ready).</span>
+      <button class="btn secondary sm" onclick="resetProgress()">Reset Progress</button>
+    </div>`;
+}
+
+function renderPprTabs(obj) {
+  const tabs = [
+    ["procedure", "Procedure"],
+    ["call", "Procedure Call"],
+    ["listStorage", "List Storage"],
+    ["listUsage", "List Usage"],
+    ["full", "Full Program Context"]
+  ];
+  const bar = tabs.map(([key, lbl]) =>
+    `<button class="tab-btn ${activeTab === key ? 'active' : ''}" onclick="activeTab='${key}';render();">${lbl}</button>`
+  ).join("");
+  const label = tabs.find(t => t[0] === activeTab)[1];
+  return `
+    <div class="ppr-header">
+      <div class="ppr-title">Personalized Project Reference (PPR)</div>
+      <span class="tag">${escapeHtml(obj.theme)}</span>
+    </div>
+    <div class="tab-bar">${bar}</div>
+    ${renderCodeBlock(label + " — " + obj.title, obj.ppr[activeTab])}`;
+}
+
+function renderSamplesList(el) {
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>Sample Walkthroughs (5 Annotated Apps)</h2>
+      <button class="btn secondary sm" onclick="goHome()">Back to Home</button>
+    </div>
+    <div class="cards-grid">
+      ${SAMPLES.map(s => `
+        <div class="item-card">
+          <div class="item-meta">
+            <span class="tag">${escapeHtml(s.theme)}</span>
+            ${state.samplesViewed[s.id] ? '<span class="tag done">Viewed</span>' : ''}
+          </div>
+          <h3>${escapeHtml(s.title)}</h3>
+          <p>${escapeHtml(s.summary)}</p>
+          <button class="btn sm" onclick="openSample('${s.id}')">Open Walkthrough</button>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderSampleView(el, s) {
+  const annHtml = showAnnotations ? `
+    <div class="annotation-box">
+      <h4>PPR Reading Annotations</h4>
+      <ul>${s.annotations.map(a => `<li>${a}</li>`).join("")}</ul>
+    </div>` : "";
+  const frqsHtml = s.walkthroughFRQs.map(f => `
+    <div class="compare-box model" style="margin-bottom:14px">
+      <h5>${escapeHtml(f.cat)} — Model Response</h5>
+      <p style="margin:0 0 8px;font-weight:600;color:var(--text)">${escapeHtml(f.prompt)}</p>
+      <p style="margin:0;color:#1e293b">${escapeHtml(f.model)}</p>
+    </div>`).join("");
+  el.innerHTML = `
+    <div class="split-layout">
+      <div class="pane-left">
+        ${renderPprTabs(s)}
+        ${annHtml}
+      </div>
+      <div class="pane-right">
+        <div class="q-meta">
+          <span class="q-num-badge">Guided Breakdown</span>
+          <span class="q-cat">${escapeHtml(s.title)}</span>
+        </div>
+        <p class="muted" style="margin-top:0">${escapeHtml(s.summary)}</p>
+        ${frqsHtml}
+        <button class="btn secondary sm" onclick="goSamples()">Back to All Samples</button>
+      </div>
+    </div>`;
+}
+
+function renderPracticeList(el) {
+  el.innerHTML = `
+    <div class="section-header">
+      <div>
+        <h2>Practice Exam Mode (10 Mini-Exams)</h2>
+        <p class="muted" style="margin:4px 0 0;font-size:0.88rem">Each mini-exam defaults to 15 minutes per prompt. Toggle Untimed Practice if you prefer no countdown.</p>
+      </div>
+      <label class="flag-label" style="background:var(--surface);padding:8px 14px;border:1px solid var(--border);border-radius:8px">
+        <input type="checkbox" ${untimedPref ? 'checked' : ''} onchange="untimedPref=this.checked;">
+        Untimed Practice
+      </label>
+    </div>
+    <div class="cards-grid">
+      ${PRACTICE_EXAMS.map((e, idx) => {
+        const res = state.practiceResults[e.id];
+        const draft = state.practiceDrafts[e.id];
+        const answeredCount = draft ? draft.answers.filter(a => a.trim().length > 0).length : 0;
+        return `
+          <div class="item-card">
+            <div class="item-meta">
+              <span class="tag">#${idx + 1} · ${escapeHtml(e.theme)}</span>
+              <span class="tag">${e.prompts.length} Prompts · ${e.prompts.length * 15}m</span>
+              ${res ? `<span class="tag done">Self-Score: ${res.score}/${res.max}</span>` : (answeredCount ? `<span class="tag warn">Draft: ${answeredCount}/${e.prompts.length}</span>` : '')}
+            </div>
+            <h3>${escapeHtml(e.title)}</h3>
+            <p>${escapeHtml(e.summary)}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn sm" onclick="launchPractice('${e.id}')">${res ? 'Retake' : (answeredCount ? 'Resume' : 'Start Exam')}</button>
+              ${res ? `<button class="btn secondary sm" onclick="openFeedback('${e.id}')">View Feedback</button>` : ''}
+            </div>
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function renderPracticeExam(el, footer, exam) {
+  const draft = state.practiceDrafts[exam.id];
+  const p = exam.prompts[activePromptIdx];
+  const ans = draft.answers[activePromptIdx] || "";
+  const words = ans.trim() ? ans.trim().split(/\s+/).length : 0;
+  const flagged = !!draft.flags[activePromptIdx];
+
+  el.innerHTML = `
+    <div class="split-layout">
+      <div class="pane-left">
+        ${renderPprTabs(exam)}
+      </div>
+      <div class="pane-right">
+        <div class="q-meta">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="q-num-badge">Question ${activePromptIdx + 1} of ${exam.prompts.length}</span>
+            <span class="q-cat">${escapeHtml(p.cat)}</span>
+          </div>
+          <label class="flag-label">
+            <input type="checkbox" ${flagged ? 'checked' : ''} onchange="state.practiceDrafts['${exam.id}'].flags[${activePromptIdx}]=this.checked;saveState();">
+            Mark for Review
+          </label>
+        </div>
+        <div class="q-prompt">${escapeHtml(p.text)}</div>
+        <textarea class="response-area" id="responseInput" placeholder="Write your AP CSP FRQ response here. Be specific—name exact variables, lists, parameters, and procedures from the PPR..." oninput="handleResponseInput(this.value)">${escapeHtml(ans)}</textarea>
+        <div class="editor-footer">
+          <span id="wordCount">${words} ${words === 1 ? 'word' : 'words'}</span>
+          <span>Auto-saved to browser</span>
+        </div>
+      </div>
+    </div>`;
+
+  footer.innerHTML = `
+    <div class="footer-group">
+      <button class="btn secondary sm" onclick="openNavigator()">Q${activePromptIdx + 1} of ${exam.prompts.length} Navigator</button>
+    </div>
+    <div class="footer-group">
+      <button class="btn secondary sm" ${activePromptIdx === 0 ? 'disabled' : ''} onclick="activePromptIdx--;render();">Previous</button>
+      ${activePromptIdx < exam.prompts.length - 1
+        ? `<button class="btn sm" onclick="activePromptIdx++;render();">Next</button>`
+        : `<button class="btn success sm" onclick="submitPracticeExam(false)">Submit Mini-Exam</button>`}
+    </div>`;
+}
+
+function handleResponseInput(val) {
+  state.practiceDrafts[activeId].answers[activePromptIdx] = val;
+  saveState();
+  const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+  const wc = document.getElementById("wordCount");
+  if (wc) wc.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+}
+
+function submitPracticeExam(autoSubmit) {
+  const doSubmit = () => {
+    stopTimer();
+    const exam = PRACTICE_EXAMS.find(e => e.id === activeId);
+    const draft = state.practiceDrafts[activeId];
+    const rubricChecks = {};
+    exam.prompts.forEach((p, pi) => {
+      p.rubric.forEach((_, ri) => { rubricChecks[`${pi}_${ri}`] = false; });
+    });
+    state.practiceResults[activeId] = {
+      answers: [...draft.answers],
+      rubricChecks,
+      score: 0,
+      max: exam.prompts.length,
+      elapsed: examElapsedSeconds
+    };
+    saveState();
+    view = "practiceFeedback";
+    render();
+  };
+  if (autoSubmit) {
+    doSubmit();
+  } else {
+    openConfirmModal("Submit Mini-Exam?", "You will move to the feedback & self-grading rubric screen to compare your answers against Model and Near-Miss responses.", doSubmit);
+  }
+}
+
+function toggleRubricCheck(examId, key, checked) {
+  const exam = PRACTICE_EXAMS.find(e => e.id === examId);
+  const res = state.practiceResults[examId];
+  res.rubricChecks[key] = checked;
+  // A prompt earns 1 self-assessed point if ALL its rubric checkboxes are checked
+  let pts = 0;
+  exam.prompts.forEach((p, pi) => {
+    const allChecked = p.rubric.every((_, ri) => !!res.rubricChecks[`${pi}_${ri}`]);
+    if (allChecked) pts++;
+  });
+  res.score = pts;
+  saveState();
+  const scoreEl = document.getElementById("selfScoreBig");
+  if (scoreEl) scoreEl.textContent = `${res.score} / ${res.max}`;
+}
+
+function renderPracticeFeedback(el, exam) {
+  const res = state.practiceResults[exam.id];
+  const cards = exam.prompts.map((p, pi) => {
+    const studentAns = (res.answers[pi] || "").trim() || "(No response entered)";
+    const rubricHtml = p.rubric.map((crit, ri) => {
+      const k = `${pi}_${ri}`;
+      return `<label class="rubric-item">
+        <input type="checkbox" ${res.rubricChecks[k] ? 'checked' : ''} onchange="toggleRubricCheck('${exam.id}','${k}',this.checked)">
+        <span>${escapeHtml(crit)}</span>
+      </label>`;
+    }).join("");
+    return `
+      <div class="feedback-card">
+        <div class="q-meta">
+          <span class="q-num-badge">Question ${pi + 1}</span>
+          <span class="q-cat">${escapeHtml(p.cat)}</span>
+        </div>
+        <p style="font-weight:600;margin:0 0 12px">${escapeHtml(p.text)}</p>
+        <div class="compare-box" style="margin-bottom:12px">
+          <h5>Your Submitted Response</h5>
+          <p style="margin:0;white-space:pre-wrap">${escapeHtml(studentAns)}</p>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-box model">
+            <h5>Model High-Scoring Response (1 pt)</h5>
+            <p style="margin:0 0 8px">${escapeHtml(p.model)}</p>
+            <small><strong>Why it earns the point:</strong> ${escapeHtml(p.whyModel)}</small>
+          </div>
+          <div class="compare-box nearmiss">
+            <h5>Near-Miss Response (0 pts)</h5>
+            <p style="margin:0 0 8px">${escapeHtml(p.nearmiss)}</p>
+            <small><strong>Why it loses the point:</strong> ${escapeHtml(p.whyMiss)}</small>
+          </div>
+        </div>
+        <div class="rubric-box">
+          <strong style="font-size:0.84rem;color:var(--navy);text-transform:uppercase;letter-spacing:0.03em">Self-Grading Rubric Checklist (check all met for 1 pt)</strong>
+          ${rubricHtml}
+        </div>
+      </div>`;
+  }).join("");
+
+  el.innerHTML = `
+    <div class="summary-banner">
+      <div>
+        <h2>${escapeHtml(exam.title)} — Feedback & Rubric</h2>
+        <p>Time spent: ${formatTime(res.elapsed)} · Check every rubric criterion met by your answer to compute your self-assessed score.</p>
+      </div>
+      <div class="score-pill">
+        <div class="big" id="selfScoreBig">${res.score} / ${res.max}</div>
+        <div class="sub">Self-Assessed Score</div>
+      </div>
+    </div>
+    ${cards}
+    <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" onclick="window.print()">Print / Save Feedback PDF</button>
+      <button class="btn secondary" onclick="goPracticeList()">Back to Practice Exams</button>
+    </div>`;
+}
+
+function renderMistakesList(el) {
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>Find the Mistakes (6 AP Reader Challenges)</h2>
+      <button class="btn secondary sm" onclick="goHome()">Back to Home</button>
+    </div>
+    <div class="cards-grid">
+      ${MISTAKES_CHALLENGES.map(m => `
+        <div class="item-card">
+          <div class="item-meta">
+            <span class="tag">${escapeHtml(m.cat)}</span>
+            ${state.mistakesDone[m.id] ? '<span class="tag done">Completed</span>' : ''}
+          </div>
+          <h3>${escapeHtml(m.title)}</h3>
+          <p>${escapeHtml(m.prompt)}</p>
+          <button class="btn sm" onclick="openMistake('${m.id}')">${state.mistakesDone[m.id] ? 'Review Challenge' : 'Start Challenge'}</button>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderMistakeView(el, m) {
+  const optsHtml = m.options.map(opt => {
+    const picked = !!mistakeSelections[opt.id];
+    let cls = picked ? "selected" : "";
+    let fb = "";
+    if (mistakeChecked) {
+      if (opt.isMistake && picked) cls = "correct-pick";
+      else if (!opt.isMistake && picked) cls = "wrong-pick";
+      else if (opt.isMistake && !picked) cls = "missed-pick";
+      fb = `<div style="font-size:0.82rem;margin-top:4px;color:var(--text-muted)"><strong>${opt.isMistake ? 'Actual Mistake:' : 'Not a Mistake:'}</strong> ${escapeHtml(opt.why)}</div>`;
+    }
+    return `
+      <label class="mistake-option ${cls}">
+        <input type="checkbox" ${picked ? 'checked' : ''} ${mistakeChecked ? 'disabled' : ''} onchange="mistakeSelections['${opt.id}']=this.checked;">
+        <div>
+          <div style="font-weight:600;font-size:0.92rem">${escapeHtml(opt.text)}</div>
+          ${fb}
+        </div>
+      </label>`;
+  }).join("");
+
+  el.innerHTML = `
+    <div class="feedback-card" style="max-width:940px;margin:0 auto">
+      <div class="q-meta">
+        <span class="q-num-badge">${escapeHtml(m.title)}</span>
+        <span class="q-cat">${escapeHtml(m.cat)}</span>
+      </div>
+      <p style="font-weight:600;margin:0 0 12px">${escapeHtml(m.prompt)}</p>
+      ${renderCodeBlock("PPR Snippet", m.code)}
+      <div style="margin-top:16px">
+        <strong style="font-size:0.84rem;color:var(--danger);text-transform:uppercase;letter-spacing:0.03em">Flawed Student Answer</strong>
+        <div class="flawed-quote">${m.flawedAnswerHtml}</div>
+      </div>
+      <p style="font-size:0.9rem;font-weight:600;margin:14px 0 10px">Select ALL mistakes that cause this answer to lose the point:</p>
+      ${optsHtml}
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        ${!mistakeChecked
+          ? `<button class="btn" onclick="checkMistakeAnswer('${m.id}')">Check Answer</button>`
+          : `<button class="btn secondary" onclick="openMistake('${m.id}')">Try Again</button>`}
+        <button class="btn secondary" onclick="goMistakesList()">Back to Challenges</button>
+      </div>
+      ${mistakeChecked ? `
+        <div class="compare-box model" style="margin-top:18px">
+          <h5>Corrected High-Scoring Response (1 pt)</h5>
+          <p style="margin:0">${escapeHtml(m.corrected)}</p>
+        </div>` : ''}
+    </div>`;
+}
+
+function checkMistakeAnswer(id) {
+  mistakeChecked = true;
+  state.mistakesDone[id] = true;
+  saveState();
+  render();
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>

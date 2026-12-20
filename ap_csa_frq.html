@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP CSA FRQ Practice Studio — Bluebook Simulator</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-alt: #eef2f6;
+    --navy: #0f1c30;
+    --navy-light: #1e304d;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-soft: #eff6ff;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --success: #15803d;
+    --success-bg: #f0fdf4;
+    --success-border: #86efac;
+    --warning: #b45309;
+    --warning-bg: #fffbeb;
+    --warning-border: #fcd34d;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: #fca5a5;
+    --code-bg: #f8fafc;
+    --code-dark: #0f172a;
+    --radius: 10px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.16);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --zoom: 1;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  button, input, textarea, select { font-family: inherit; }
+
+  /* Persistent Bluebook Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--navy);
+    color: #fff;
+    height: 60px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .topbar-left, .topbar-center, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-weight: 700;
+    font-size: 0.94rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mode-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: rgba(255,255,255,0.14);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .nav-btn {
+    background: transparent;
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.22);
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.4); }
+  .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nav-btn.ref-btn { background: #1e3a8a; border-color: #60a5fa; color: #fff; }
+  .nav-btn.ref-btn:hover { background: #1d4ed8; }
+  .nav-btn.sm { padding: 4px 7px; font-size: 0.74rem; }
+
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--navy-light);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .timer-box.low { background: #7f1d1d; border-color: #ef4444; }
+
+  /* Zoomable content wrapper */
+  .zoom-scope { font-size: calc(1rem * var(--zoom)); }
+
+  /* Main Shell */
+  .app-shell {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 20px 96px;
+  }
+  .app-shell.split-shell {
+    max-width: 100%;
+    padding: 0 0 74px;
+  }
+
+  /* Dashboard / Home */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 14px;
+    padding: 26px 28px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 1.65rem; color: var(--navy); letter-spacing: -0.02em; }
+  .hero p { margin: 0; color: var(--text-muted); max-width: 680px; font-size: 0.95rem; }
+  .stats-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat-chip {
+    background: var(--surface-alt);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 10px 14px;
+    min-width: 106px;
+    text-align: center;
+  }
+  .stat-chip .num { font-size: 1.2rem; font-weight: 800; color: var(--navy); }
+  .stat-chip .lbl { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+  .hub-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .hub-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .badge {
+    align-self: flex-start;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+  }
+  .badge.blue { background: #dbeafe; color: #1e40af; }
+  .badge.green { background: #dcfce7; color: #166534; }
+  .badge.amber { background: #fef3c7; color: #92400e; }
+  .hub-card h2 { margin: 0 0 8px; font-size: 1.18rem; color: var(--navy); }
+  .hub-card p { margin: 0 0 16px; color: var(--text-muted); font-size: 0.9rem; flex: 1; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.secondary { background: var(--surface); color: var(--navy); border: 1px solid var(--border); }
+  .btn.secondary:hover { background: var(--surface-alt); }
+  .btn.success { background: var(--success); border-color: var(--success); }
+  .btn.danger { background: var(--danger); border-color: var(--danger); }
+  .btn.sm { padding: 6px 11px; font-size: 0.8rem; }
+
+  /* List Grids */
+  .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .section-header h2 { margin: 0; font-size: 1.32rem; color: var(--navy); }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+  }
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .item-card h3 { margin: 0; font-size: 1.02rem; color: var(--navy); }
+  .item-card p { margin: 0; font-size: 0.85rem; color: var(--text-muted); flex: 1; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 700; }
+  .tag {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-light);
+  }
+  .tag.done { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .tag.warn { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+  .tag.qtype { background: var(--accent-soft); color: #1e40af; border-color: #bfdbfe; }
+
+  /* Split-Screen Layout */
+  .split-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    min-height: calc(100vh - 134px);
+  }
+  .pane-left {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 24px;
+    overflow-y: auto;
+  }
+  .pane-right {
+    background: var(--bg);
+    padding: 20px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 960px) {
+    .split-layout { grid-template-columns: 1fr; }
+    .pane-left { border-right: none; border-bottom: 2px solid var(--border); }
+  }
+
+  /* Subtle Syntax-Colored Java Display Block (Prompt side / Solutions) */
+  .java-block {
+    background: var(--code-dark);
+    color: #e2e8f0;
+    border-radius: 9px;
+    overflow: hidden;
+    border: 1px solid #1e293b;
+    margin: 12px 0;
+  }
+  .java-block-head {
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .java-pre {
+    margin: 0;
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    line-height: 1.5;
+    white-space: pre;
+  }
+  .tok-kw { color: #93c5fd; font-weight: 600; }
+  .tok-type { color: #67e8f9; }
+  .tok-str { color: #86efac; }
+  .tok-num { color: #fcd34d; }
+  .tok-cmt { color: #94a3b8; font-style: italic; }
+
+  /* Strictly Barebones Bluebook Java Editor (NO line numbers, NO syntax highlight, NO autocomplete) */
+  .bluebook-editor {
+    width: 100%;
+    flex: 1;
+    min-height: 360px;
+    background: #ffffff;
+    color: #000000;
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    line-height: 1.5;
+    padding: 14px;
+    border: 1.5px solid #64748b;
+    border-radius: 6px;
+    resize: vertical;
+    tab-size: 4;
+  }
+  .bluebook-editor:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+  }
+  .editor-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  /* Question Meta */
+  .q-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .q-num-badge {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .flag-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Example Table */
+  .ex-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84em;
+    margin: 10px 0;
+  }
+  .ex-table th, .ex-table td {
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    text-align: left;
+  }
+  .ex-table th { background: var(--surface-alt); color: var(--navy); font-weight: 700; }
+  .ex-table code { font-family: var(--font-mono); font-size: 0.92em; }
+
+  /* Collapsible Walkthrough Details */
+  details.callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  details.callout summary {
+    padding: 11px 14px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--navy);
+    background: var(--surface-alt);
+    cursor: pointer;
+    user-select: none;
+  }
+  details.callout .callout-body {
+    padding: 12px 15px;
+    font-size: 0.9em;
+    border-top: 1px solid var(--border-light);
+  }
+  details.callout.trap summary { background: var(--warning-bg); color: var(--warning); }
+  details.callout.credit summary { background: var(--success-bg); color: var(--success); }
+
+  /* Bottom Exam Footer */
+  .exam-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 66px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 40;
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+  }
+  .footer-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nav-q-btn {
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .nav-q-btn.answered { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+  .nav-q-btn.flagged { box-shadow: inset 0 0 0 2px var(--warning); }
+  .nav-q-btn.current { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Modals & Java Quick Reference Drawer */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: var(--surface);
+    border-radius: 14px;
+    max-width: 780px;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 22px 26px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .modal-head h3 { margin: 0; color: var(--navy); font-size: 1.15rem; }
+
+  /* Feedback & Self-Grading */
+  .summary-banner {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 14px;
+    padding: 22px 26px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .summary-banner h2 { margin: 0 0 6px; font-size: 1.4rem; }
+  .summary-banner p { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
+  .score-pill {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    padding: 10px 18px;
+    border-radius: 12px;
+    text-align: center;
+    min-width: 140px;
+  }
+  .score-pill .big { font-size: 1.75rem; font-weight: 800; line-height: 1.1; }
+  .score-pill .sub { font-size: 0.72rem; color: #cbd5e1; text-transform: uppercase; }
+
+  .feedback-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    margin: 12px 0;
+  }
+  .compare-box {
+    border-radius: 9px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-light);
+    background: var(--surface-alt);
+    font-size: 0.88rem;
+  }
+  .compare-box.model { background: var(--success-bg); border-color: var(--success-border); }
+  .compare-box.nearmiss { background: var(--danger-bg); border-color: var(--danger-border); }
+  .compare-box h5 { margin: 0 0 6px; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .compare-box.model h5 { color: var(--success); }
+  .compare-box.nearmiss h5 { color: var(--danger); }
+
+  .rubric-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 15px;
+    margin-top: 12px;
+  }
+  .rubric-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .rubric-item:last-child { border-bottom: none; }
+  .rubric-item input { margin-top: 3px; width: 16px; height: 16px; }
+
+  .penalty-callout {
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 0.86rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  /* Find the Mistake */
+  .mistake-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .mistake-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mistake-opt.correct-pick { border-color: var(--success); background: var(--success-bg); }
+  .mistake-opt.wrong-pick { border-color: var(--danger); background: var(--danger-bg); }
+  .mistake-opt.missed-pick { border-color: var(--warning); background: var(--warning-bg); }
+
+  .hidden { display: none !important; }
+  .muted { color: var(--text-muted); }
+
+  /* Print-to-PDF Styling */
+  @media print {
+    .topbar, .exam-footer, .no-print { display: none !important; }
+    body { background: #fff; }
+    .app-shell { padding: 0; }
+    .feedback-card, .summary-banner, .penalty-callout { box-shadow: none; break-inside: avoid; border: 1px solid #cbd5e1; }
+    .summary-banner { background: #f1f5f9 !important; color: #0f172a !important; }
+    .summary-banner p, .score-pill .sub { color: #334155 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="nav-btn" onclick="go('home')">Dashboard</button>
+    <div class="brand-title" id="topbarTitle">AP CSA FRQ Practice Studio</div>
+    <span class="mode-pill" id="topbarMode">Bluebook Sim</span>
+  </div>
+  <div class="topbar-center" id="topbarCenter"></div>
+  <div class="topbar-right">
+    <button class="nav-btn ref-btn" onclick="openQuickRef()">Java Quick Ref</button>
+    <button class="nav-btn sm" onclick="adjustZoom(-0.08)" title="Zoom Out">A-</button>
+    <button class="nav-btn sm" onclick="adjustZoom(0.08)" title="Zoom In">A+</button>
+  </div>
+</header>
+
+<main class="app-shell zoom-scope" id="app"></main>
+<footer class="exam-footer hidden" id="examFooter"></footer>
+<div id="modalRoot"></div>
+
+<script>
+// ============================================================================
+//  1. MODE 1 DATA: 8 ANNOTATED WALKTHROUGHS (UPDATED AP CSA FORMAT)
+// ============================================================================
+const WALKTHROUGHS = [
+  {
+    id: "w1",
+    qType: "Q1 — Methods & Control Structures",
+    title: "FitnessTracker",
+    focus: "Helper method calls & accumulating totals",
+    prompt: `A <code>FitnessTracker</code> class tracks a user's daily step counts. You are given a helper method <code>public int getStepsForDay(int day)</code> that returns the step count for a given day (1 through <code>numDays</code>) and a goal threshold <code>private int dailyGoal</code>.\n\nWrite the method <code>public int totalBonusPoints(int numDays)</code> that returns total bonus points earned across days 1 through <code>numDays</code>. A day earns <strong>10 points</strong> if it meets or exceeds <code>dailyGoal</code>, plus an extra <strong>5 points</strong> if it reaches at least <code>dailyGoal + 2000</code>.`,
+    starter: `public class FitnessTracker {\n  private int dailyGoal;\n\n  /** Returns step count for day (1 <= day <= numDays). */\n  public int getStepsForDay(int day) { /* implementation not shown */ }\n\n  public int totalBonusPoints(int numDays)\n  { /* to be implemented */ }\n}`,
+    trap: "Don't start your loop at 0 when the spec specifies days 1 through numDays. Also, use TWO separate if statements (or add 15), not if / else if, so a day hitting dailyGoal + 2000 earns both 10 and 5 points!",
+    signature: "public int totalBonusPoints(int numDays) — takes an int and returns an int. Must call getStepsForDay(day) rather than inventing a field.",
+    logic: [
+      "Initialize int total = 0;",
+      "Loop for (int day = 1; day <= numDays; day++)",
+      "Store int steps = getStepsForDay(day); so you only call the helper once per day.",
+      "If steps >= dailyGoal, add 10 to total.",
+      "If steps >= dailyGoal + 2000, add 5 to total.",
+      "Return total after the loop finishes."
+    ],
+    solution: `public int totalBonusPoints(int numDays) {\n  int total = 0;\n  for (int day = 1; day <= numDays; day++) {\n    int steps = getStepsForDay(day);\n    if (steps >= dailyGoal) {\n      total += 10;\n    }\n    if (steps >= dailyGoal + 2000) {\n      total += 5;\n    }\n  }\n  return total;\n}`,
+    whyCredit: "Calls the required helper method with valid 1-based bounds, avoids double-counting bugs with stacked ifs, and accurately accumulates and returns the integer total."
+  },
+  {
+    id: "w2",
+    qType: "Q1 — String Traversal & Substring Edge Case",
+    title: "MessageScrubber",
+    focus: "Scanning & slicing safely without StringIndexOutOfBoundsException",
+    prompt: `Write the method <code>public int countTagOccurrences(String msg, String tag)</code> which returns how many times <code>tag</code> appears as a substring inside <code>msg</code> (non-overlapping matches are fine, or overlapping). Assume <code>tag.length() &gt;= 1</code>.`,
+    starter: `public class MessageScrubber {\n  public int countTagOccurrences(String msg, String tag)\n  { /* to be implemented */ }\n}`,
+    trap: "If your loop runs i < msg.length(), then msg.substring(i, i + tag.length()) will throw StringIndexOutOfBoundsException near the end! Always stop at i <= msg.length() - tag.length().",
+    signature: "public int countTagOccurrences(String msg, String tag) — must compare String slices using .equals(), never ==.",
+    logic: [
+      "Initialize int count = 0; and int len = tag.length();",
+      "Loop for (int i = 0; i <= msg.length() - len; i++)",
+      "Extract String part = msg.substring(i, i + len);",
+      "If part.equals(tag), increment count.",
+      "Return count."
+    ],
+    solution: `public int countTagOccurrences(String msg, String tag) {\n  int count = 0;\n  int len = tag.length();\n  for (int i = 0; i <= msg.length() - len; i++) {\n    if (msg.substring(i, i + len).equals(tag)) {\n      count++;\n    }\n  }\n  return count;\n}`,
+    whyCredit: "Uses <= msg.length() - len for safe substring upper bounds, compares strings with .equals(), and properly counts occurrences even if tag is longer than msg (loop runs 0 times and returns 0)."
+  },
+  {
+    id: "w3",
+    qType: "Q2 — Class Design (Encapsulation & Constructor)",
+    title: "BookingSlot",
+    focus: "Private instance variables, constructor, mutator & accessor methods",
+    prompt: `Design the <code>BookingSlot</code> class. Each slot stores a room name (<code>String</code>), capacity (<code>int</code>), and current number of guests (<code>int</code>, initially 0).\n\nInclude:\n• Constructor <code>BookingSlot(String room, int cap)</code>\n• <code>public boolean reserve(int guests)</code> — if adding <code>guests</code> does not exceed capacity, updates the count and returns <code>true</code>; otherwise leaves count unchanged and returns <code>false</code>.\n• <code>public int getAvailableSeats()</code> — returns remaining seats.`,
+    starter: `// Write the complete BookingSlot class`,
+    trap: "All instance variables MUST be declared private. Never declare a return type on a constructor!",
+    signature: "public class BookingSlot, constructor public BookingSlot(String room, int cap), methods reserve(int) returning boolean and getAvailableSeats() returning int.",
+    logic: [
+      "Declare private String roomName; private int capacity; private int booked;",
+      "In the constructor, initialize roomName = room; capacity = cap; booked = 0;",
+      "In reserve(int guests): check if (booked + guests <= capacity). If true, booked += guests; return true; else return false;",
+      "In getAvailableSeats(): return capacity - booked;"
+    ],
+    solution: `public class BookingSlot {\n  private String roomName;\n  private int capacity;\n  private int booked;\n\n  public BookingSlot(String room, int cap) {\n    roomName = room;\n    capacity = cap;\n    booked = 0;\n  }\n\n  public boolean reserve(int guests) {\n    if (guests >= 0 && booked + guests <= capacity) {\n      booked += guests;\n      return true;\n    }\n    return false;\n  }\n\n  public int getAvailableSeats() {\n    return capacity - booked;\n  }\n}`,
+    whyCredit: "Proper encapsulation (private fields), valid constructor initializing all fields, accurate conditional state update in reserve, and clean accessor."
+  },
+  {
+    id: "w4",
+    qType: "Q2 — Class Design (State Tracking & Edge Cases)",
+    title: "BatteryPack",
+    focus: "Avoiding off-by-one and clamping state bounds",
+    prompt: `Design the <code>BatteryPack</code> class tracking <code>maxCharge</code> (<code>int</code>) and <code>currentCharge</code> (<code>int</code>, initially equal to <code>maxCharge</code>).\n\nInclude:\n• Constructor <code>BatteryPack(int max)</code>\n• <code>public void use(int amount)</code> — reduces <code>currentCharge</code> by <code>amount</code>, clamping at 0 (never negative).\n• <code>public void recharge(int amount)</code> — increases <code>currentCharge</code> by <code>amount</code>, clamping at <code>maxCharge</code>.\n• <code>public int getPercent()</code> — returns integer percentage (0–100) using truncated division.`,
+    starter: `// Write the complete BatteryPack class`,
+    trap: "In getPercent(), (currentCharge / maxCharge) * 100 ALWAYS gives 0 when currentCharge < maxCharge because of integer division! Multiply first: (currentCharge * 100) / maxCharge (or cast to double).",
+    signature: "Constructor initializes both fields; use and recharge are void; getPercent returns int.",
+    logic: [
+      "Private fields: private int maxCharge; private int currentCharge;",
+      "Constructor sets maxCharge = max; currentCharge = max;",
+      "In use(int amount): currentCharge -= amount; if (currentCharge < 0) currentCharge = 0;",
+      "In recharge(int amount): currentCharge += amount; if (currentCharge > maxCharge) currentCharge = maxCharge;",
+      "In getPercent(): return (currentCharge * 100) / maxCharge;"
+    ],
+    solution: `public class BatteryPack {\n  private int maxCharge;\n  private int currentCharge;\n\n  public BatteryPack(int max) {\n    maxCharge = max;\n    currentCharge = max;\n  }\n\n  public void use(int amount) {\n    currentCharge -= amount;\n    if (currentCharge < 0) {\n      currentCharge = 0;\n    }\n  }\n\n  public void recharge(int amount) {\n    currentCharge += amount;\n    if (currentCharge > maxCharge) {\n      currentCharge = maxCharge;\n    }\n  }\n\n  public int getPercent() {\n    return (currentCharge * 100) / maxCharge;\n  }\n}`,
+    whyCredit: "Clamps both lower (0) and upper (maxCharge) bounds safely and avoids the integer division trap in getPercent()."
+  },
+  {
+    id: "w5",
+    qType: "Q3 — Data Analysis with ArrayList",
+    title: "WeatherArchive",
+    focus: "Filtering & aggregating objects in an ArrayList",
+    prompt: `Given <code>private ArrayList&lt;DayReading&gt; readings;</code> where <code>DayReading</code> has <code>public double getTemp()</code> and <code>public boolean isRainy()</code>, write:\n<code>public double averageRainyTemp()</code>\nReturn the average temperature of all rainy days, or <code>0.0</code> if there are no rainy days.`,
+    starter: `public class WeatherArchive {\n  private ArrayList<DayReading> readings;\n\n  public double averageRainyTemp()\n  { /* to be implemented */ }\n}`,
+    trap: "Guarding against divide-by-zero when count == 0 is required. Also use readings.size() and readings.get(i)—never readings.length or readings[i]!",
+    signature: "public double averageRainyTemp() returning double.",
+    logic: [
+      "Initialize double sum = 0.0; int count = 0;",
+      "Use enhanced for loop: for (DayReading d : readings)",
+      "If (d.isRainy()), add d.getTemp() to sum and increment count.",
+      "If (count == 0) return 0.0;",
+      "Return sum / count;"
+    ],
+    solution: `public double averageRainyTemp() {\n  double sum = 0.0;\n  int count = 0;\n  for (DayReading d : readings) {\n    if (d.isRainy()) {\n      sum += d.getTemp();\n      count++;\n    }\n  }\n  if (count == 0) {\n    return 0.0;\n  }\n  return sum / count;\n}`,
+    whyCredit: "Uses clean ArrayList traversal, calls object accessors correctly, protects against division by zero, and returns a double."
+  },
+  {
+    id: "w6",
+    qType: "Q3 — ArrayList Safe Removal Edge Case",
+    title: "TaskQueue",
+    focus: "Avoiding element-skipping bugs when removing during iteration",
+    prompt: `Write the method <code>public int removeCompleted(ArrayList&lt;Task&gt; tasks)</code> where <code>Task</code> has <code>public boolean isDone()</code>. Remove all completed tasks from <code>tasks</code> and return the number of tasks removed.`,
+    starter: `public class TaskQueue {\n  public int removeCompleted(ArrayList<Task> tasks)\n  { /* to be implemented */ }\n}`,
+    trap: "Looping forward (i++) while calling tasks.remove(i) shifts the next element into index i, so i++ SKIPS it! Either loop backward (i = tasks.size() - 1; i >= 0; i--) OR decrement i-- after removing.",
+    signature: "public int removeCompleted(ArrayList<Task> tasks) — mutates parameter list in place and returns int.",
+    logic: [
+      "Initialize int removed = 0;",
+      "Loop backward: for (int i = tasks.size() - 1; i >= 0; i--)",
+      "If (tasks.get(i).isDone()), call tasks.remove(i); and removed++;",
+      "Return removed."
+    ],
+    solution: `public int removeCompleted(ArrayList<Task> tasks) {\n  int removed = 0;\n  for (int i = tasks.size() - 1; i >= 0; i--) {\n    if (tasks.get(i).isDone()) {\n      tasks.remove(i);\n      removed++;\n    }\n  }\n  return removed;\n}`,
+    whyCredit: "Backward loop completely eliminates consecutive-removal skipping bugs while accurately counting removed elements."
+  },
+  {
+    id: "w7",
+    qType: "Q4 — 2D Arrays (Row-Major Traversal & Search)",
+    title: "SeatingChart",
+    focus: "Using grid.length vs grid[0].length properly",
+    prompt: `Given <code>private String[][] seats;</code> where empty seats hold <code>null</code>, write:\n<code>public int countOccupiedInRow(int targetRow)</code> and/or <code>public int totalOccupied()</code>. Here we implement <code>public int totalOccupied()</code> returning how many non-null seats exist in <code>seats</code>.`,
+    starter: `public class SeatingChart {\n  private String[][] seats;\n\n  public int totalOccupied()\n  { /* to be implemented */ }\n}`,
+    trap: "Always check seats[r][c] != null before calling any String method on it. Use seats.length for rows and seats[r].length for columns.",
+    signature: "public int totalOccupied() returning int.",
+    logic: [
+      "Initialize int count = 0;",
+      "Outer loop: for (int r = 0; r < seats.length; r++)",
+      "Inner loop: for (int c = 0; c < seats[r].length; c++)",
+      "If (seats[r][c] != null) count++;",
+      "Return count."
+    ],
+    solution: `public int totalOccupied() {\n  int count = 0;\n  for (int r = 0; r < seats.length; r++) {\n    for (int c = 0; c < seats[r].length; c++) {\n      if (seats[r][c] != null) {\n        count++;\n      }\n    }\n  }\n  return count;\n}`,
+    whyCredit: "Correct row-major bounds, handles null checks safely, and works even on rectangular or jagged 2D arrays."
+  },
+  {
+    id: "w8",
+    qType: "Q4 — 2D Arrays (Column-Major & Boundary Checks)",
+    title: "HeatmapAnalyzer",
+    focus: "Preventing ArrayIndexOutOfBoundsException at edges",
+    prompt: `Given a rectangular 2D array <code>int[][] grid</code> (at least 1x1), write <code>public boolean isLocalPeak(int r, int c)</code> that returns <code>true</code> if <code>grid[r][c]</code> is strictly greater than all existing orthogonal neighbors (up, down, left, right).`,
+    starter: `public class HeatmapAnalyzer {\n  public boolean isLocalPeak(int[][] grid, int r, int c)\n  { /* to be implemented */ }\n}`,
+    trap: "Accessing grid[r - 1][c] when r == 0 crashes with ArrayIndexOutOfBoundsException. Always guard each neighbor check with bounds conditions first (short-circuit &&).",
+    signature: "public boolean isLocalPeak(int[][] grid, int r, int c) returning boolean.",
+    logic: [
+      "Store int val = grid[r][c];",
+      "Check up: if (r > 0 && grid[r - 1][c] >= val) return false;",
+      "Check down: if (r < grid.length - 1 && grid[r + 1][c] >= val) return false;",
+      "Check left: if (c > 0 && grid[r][c - 1] >= val) return false;",
+      "Check right: if (c < grid[0].length - 1 && grid[r][c + 1] >= val) return false;",
+      "Return true;"
+    ],
+    solution: `public boolean isLocalPeak(int[][] grid, int r, int c) {\n  int val = grid[r][c];\n  if (r > 0 && grid[r - 1][c] >= val) return false;\n  if (r < grid.length - 1 && grid[r + 1][c] >= val) return false;\n  if (c > 0 && grid[r][c - 1] >= val) return false;\n  if (c < grid[0].length - 1 && grid[r][c + 1] >= val) return false;\n  return true;\n}`,
+    whyCredit: "Uses short-circuit bounds checking before indexing every neighbor, handles corner/edge cells safely, and enforces strictly greater than (>= returns false)."
+  }
+];
+
+// ============================================================================
+//  2. MODE 2 DATA: 2 FULL 4-QUESTION MOCK EXAMS (8 FULL FRQs)
+// ============================================================================
+const MOCK_EXAMS = [
+  {
+    id: "mockA",
+    title: "Mock Exam A",
+    subtitle: "Full 4-Question AP CSA FRQ Set (90 Minutes)",
+    questions: [
+      {
+        num: "Q1",
+        type: "Methods & Control Structures",
+        maxPts: 9,
+        prompt: `A <code>WordScorer</code> class evaluates words using a helper method <code>public int letterValue(String ch)</code> that returns the point value of a single-character string.\n\nWrite <code>public int scoreWord(String word)</code> which returns the sum of letter values in <code>word</code>. If <code>word</code> contains two identical consecutive letters (e.g., <code>"oo"</code> in <code>"book"</code>), add a <strong>+5 bonus</strong> for each consecutive matching pair.`,
+        given: `public class WordScorer {\n  /** Returns point value of single-letter String ch. */\n  public int letterValue(String ch) { /* not shown */ }\n\n  public int scoreWord(String word)\n  { /* to be implemented */ }\n}`,
+        examples: [
+          ["\"cat\"", "sum of c + a + t (no bonus)"],
+          ["\"book\"", "sum of b + o + o + k + 5 (for \"oo\")"],
+          ["\"balloon\"", "sum + 10 (for \"ll\" and \"oo\")"]
+        ],
+        canonical: `public int scoreWord(String word) {\n  int total = 0;\n  for (int i = 0; i < word.length(); i++) {\n    String curr = word.substring(i, i + 1);\n    total += letterValue(curr);\n    if (i > 0 && curr.equals(word.substring(i - 1, i))) {\n      total += 5;\n    }\n  }\n  return total;\n}`,
+        nearmiss: `public int scoreWord(String word) {\n  int total = 0;\n  for (int i = 0; i < word.length(); i++) {\n    total += letterValue(word.substring(i, i + 1));\n    if (word.substring(i, i + 1) == word.substring(i + 1, i + 2)) {\n      total += 5;\n    }\n  }\n  return total;\n}`,
+        whyMiss: "Two major deductions: (1) uses == instead of .equals() for String comparison, and (2) word.substring(i + 1, i + 2) throws StringIndexOutOfBoundsException on the last iteration.",
+        rubric: [
+          "Correct method header: public int scoreWord(String word)",
+          "Initializes accumulator variable to 0",
+          "Loops through all characters of word in bounds (0 to length - 1)",
+          "Extracts single-character String using substring(i, i + 1)",
+          "Calls helper method letterValue(curr) properly",
+          "Adds letterValue result to accumulator",
+          "Guards consecutive-letter index so it never goes out of bounds",
+          "Compares consecutive characters using .equals() (not ==) and adds 5",
+          "Returns accumulated total"
+        ]
+      },
+      {
+        num: "Q2",
+        type: "Class Design",
+        maxPts: 9,
+        prompt: `Write the complete <code>LibraryItem</code> class representing a borrowable book.\n\nRequirements:\n• Private fields for <code>title</code> (<code>String</code>), <code>maxDays</code> (<code>int</code>), and <code>isCheckedOut</code> (<code>boolean</code>, initially <code>false</code>).\n• Constructor <code>LibraryItem(String t, int days)</code>.\n• <code>public boolean checkOut()</code> — if not checked out, marks it checked out and returns <code>true</code>; otherwise returns <code>false</code>.\n• <code>public void returnItem()</code> — marks it available (<code>false</code>).\n• <code>public int lateFee(int daysKept)</code> — returns <code>0</code> if <code>daysKept &lt;= maxDays</code>; otherwise returns <code>(daysKept - maxDays) * 2</code>.`,
+        given: `// Write the entire public class LibraryItem`,
+        examples: [
+          ["new LibraryItem(\"Dune\", 14)", "isCheckedOut is false"],
+          ["checkOut()", "returns true first time, false second time"],
+          ["lateFee(17)", "returns 6 ((17 - 14) * 2)"]
+        ],
+        canonical: `public class LibraryItem {\n  private String title;\n  private int maxDays;\n  private boolean isCheckedOut;\n\n  public LibraryItem(String t, int days) {\n    title = t;\n    maxDays = days;\n    isCheckedOut = false;\n  }\n\n  public boolean checkOut() {\n    if (!isCheckedOut) {\n      isCheckedOut = true;\n      return true;\n    }\n    return false;\n  }\n\n  public void returnItem() {\n    isCheckedOut = false;\n  }\n\n  public int lateFee(int daysKept) {\n    if (daysKept <= maxDays) {\n      return 0;\n    }\n    return (daysKept - maxDays) * 2;\n  }\n}`,
+        nearmiss: `public class LibraryItem {\n  String title;\n  int maxDays;\n  boolean isCheckedOut;\n  public void LibraryItem(String t, int days) {\n    title = t; maxDays = days; isCheckedOut = false;\n  }\n  public int lateFee(int daysKept) {\n    return (daysKept - maxDays) * 2;\n  }\n}`,
+        whyMiss: "Missing private modifiers on instance variables, constructor illegally has return type void, and lateFee returns a negative number when daysKept < maxDays.",
+        rubric: [
+          "Declares public class LibraryItem",
+          "Declares all 3 instance variables as private with correct types",
+          "Constructor header has no return type and matches class name",
+          "Constructor initializes all 3 instance variables (isCheckedOut = false)",
+          "checkOut() checks !isCheckedOut, updates state, returns true",
+          "checkOut() returns false if already checked out",
+          "returnItem() sets isCheckedOut = false",
+          "lateFee returns 0 when daysKept <= maxDays",
+          "lateFee returns (daysKept - maxDays) * 2 when overdue"
+        ]
+      },
+      {
+        num: "Q3",
+        type: "Data Analysis with ArrayList",
+        maxPts: 7,
+        prompt: `Given an <code>ArrayList&lt;Integer&gt; temps</code>, write the method <code>public int removeOutliers(ArrayList&lt;Integer&gt; temps, int minVal, int maxVal)</code> which removes every element strictly less than <code>minVal</code> OR strictly greater than <code>maxVal</code>, and returns the count of removed elements.`,
+        given: `public class TempCleaner {\n  public int removeOutliers(ArrayList<Integer> temps, int minVal, int maxVal)\n  { /* to be implemented */ }\n}`,
+        examples: [
+          ["[10, 50, 99, 60], 40, 80", "list becomes [50, 60]; returns 2"],
+          ["[5, 6, 7], 40, 80", "list becomes []; returns 3"]
+        ],
+        canonical: `public int removeOutliers(ArrayList<Integer> temps, int minVal, int maxVal) {\n  int removed = 0;\n  for (int i = temps.size() - 1; i >= 0; i--) {\n    int val = temps.get(i);\n    if (val < minVal || val > maxVal) {\n      temps.remove(i);\n      removed++;\n    }\n  }\n  return removed;\n}`,
+        nearmiss: `public int removeOutliers(ArrayList<Integer> temps, int minVal, int maxVal) {\n  int removed = 0;\n  for (int i = 0; i < temps.size(); i++) {\n    if (temps.get(i) < minVal || temps.get(i) > maxVal) {\n      temps.remove(i);\n      removed++;\n    }\n  }\n  return removed;\n}`,
+        whyMiss: "Forward loop with remove(i) and no i-- skips consecutive outliers (e.g., [5, 6, 7] leaves 6 behind!).",
+        rubric: [
+          "Correct method header and returns int",
+          "Initializes removed counter to 0",
+          "Uses temps.size() and temps.get(i) (ArrayList syntax)",
+          "Traverses safely without skipping elements on remove (backward loop or i--)",
+          "Checks correct OR condition: val < minVal || val > maxVal",
+          "Calls temps.remove(i) and increments removed",
+          "Returns removed"
+        ]
+      },
+      {
+        num: "Q4",
+        type: "2D Arrays",
+        maxPts: 7,
+        prompt: `Given a rectangular 2D array <code>int[][] scores</code> (at least 1 row and 1 column), write <code>public int maxColumnSum(int[][] scores)</code> that computes the sum of each column and returns the largest column sum.`,
+        given: `public class ScoreMatrix {\n  public int maxColumnSum(int[][] scores)\n  { /* to be implemented */ }\n}`,
+        examples: [
+          ["{{1, 2, 3}, {4, 5, 6}}", "col sums: 5, 7, 9 -> returns 9"],
+          ["{{-10, -2}, {-5, -3}}", "col sums: -15, -5 -> returns -5"]
+        ],
+        canonical: `public int maxColumnSum(int[][] scores) {\n  int maxSum = Integer.MIN_VALUE;\n  for (int c = 0; c < scores[0].length; c++) {\n    int colSum = 0;\n    for (int r = 0; r < scores.length; r++) {\n      colSum += scores[r][c];\n    }\n    if (colSum > maxSum) {\n      maxSum = colSum;\n    }\n  }\n  return maxSum;\n}`,
+        nearmiss: `public int maxColumnSum(int[][] scores) {\n  int maxSum = 0;\n  for (int c = 0; c < scores.length; c++) {\n    int colSum = 0;\n    for (int r = 0; r < scores[0].length; r++) {\n      colSum += scores[r][c];\n    }\n    if (colSum > maxSum) maxSum = colSum;\n  }\n  return maxSum;\n}`,
+        whyMiss: "Two errors: (1) swaps scores.length and scores[0].length (crashes on non-square arrays), and (2) initializes maxSum = 0 (fails if all column sums are negative).",
+        rubric: [
+          "Initializes maxSum to Integer.MIN_VALUE (or first column sum)",
+          "Outer loop bounds use scores[0].length for columns",
+          "Inner loop bounds use scores.length for rows",
+          "Resets colSum = 0 for each new column",
+          "Accesses scores[r][c] in correct row/column order",
+          "Updates maxSum when colSum > maxSum",
+          "Returns maxSum"
+        ]
+      }
+    ]
+  },
+  {
+    id: "mockB",
+    title: "Mock Exam B",
+    subtitle: "Full 4-Question AP CSA FRQ Set (90 Minutes)",
+    questions: [
+      {
+        num: "Q1",
+        type: "Methods & Control Structures",
+        maxPts: 9,
+        prompt: `Write <code>public String abbreviate(String phrase)</code> which builds and returns a string containing the first letter of every word in <code>phrase</code> (words are separated by a single space). Assume <code>phrase</code> has no leading or trailing spaces and at least one character.`,
+        given: `public class TextTools {\n  public String abbreviate(String phrase)\n  { /* to be implemented */ }\n}`,
+        examples: [
+          ["\"Computer Science A\"", "returns \"CSA\""],
+          ["\"Hello World\"", "returns \"HW\""]
+        ],
+        canonical: `public String abbreviate(String phrase) {\n  String result = phrase.substring(0, 1);\n  for (int i = 0; i < phrase.length() - 1; i++) {\n    if (phrase.substring(i, i + 1).equals(\" \")) {\n      result += phrase.substring(i + 1, i + 2);\n    }\n  }\n  return result;\n}`,
+        nearmiss: `public String abbreviate(String phrase) {\n  String result = \"\";\n  for (int i = 0; i < phrase.length(); i++) {\n    if (phrase.substring(i, i + 1) == \" \") {\n      result += phrase.substring(i + 1, i + 2);\n    }\n  }\n  return result;\n}`,
+        whyMiss: "Misses the first letter of the first word and compares Strings with == instead of .equals().",
+        rubric: [
+          "Correct header returning String",
+          "Includes first character of phrase",
+          "Loops safely within bounds (i < phrase.length() - 1)",
+          "Uses substring(i, i + 1).equals(\" \")",
+          "Appends character after the space using substring(i + 1, i + 2)",
+          "Returns result",
+          "No StringIndexOutOfBoundsException",
+          "Handles single-word input correctly",
+          "Clean concatenation without extra spaces"
+        ]
+      },
+      {
+        num: "Q2",
+        type: "Class Design",
+        maxPts: 9,
+        prompt: `Design the <code>VendingItem</code> class with private fields <code>name</code> (<code>String</code>), <code>priceCents</code> (<code>int</code>), and <code>stock</code> (<code>int</code>).\n\nInclude:\n• Constructor <code>VendingItem(String n, int price, int initialStock)</code>\n• <code>public boolean dispense(int paidCents)</code> — if <code>stock &gt; 0</code> and <code>paidCents &gt;= priceCents</code>, decrements <code>stock</code> by 1 and returns <code>true</code>; otherwise returns <code>false</code>.\n• <code>public void restock(int added)</code> — if <code>added &gt; 0</code>, increases <code>stock</code>.`,
+        given: `// Write the entire public class VendingItem`,
+        examples: [
+          ["dispense(100) with price=125", "returns false, stock unchanged"],
+          ["dispense(150) with price=125, stock=2", "returns true, stock becomes 1"]
+        ],
+        canonical: `public class VendingItem {\n  private String name;\n  private int priceCents;\n  private int stock;\n\n  public VendingItem(String n, int price, int initialStock) {\n    name = n;\n    priceCents = price;\n    stock = initialStock;\n  }\n\n  public boolean dispense(int paidCents) {\n    if (stock > 0 && paidCents >= priceCents) {\n      stock--;\n      return true;\n    }\n    return false;\n  }\n\n  public void restock(int added) {\n    if (added > 0) {\n      stock += added;\n    }\n  }\n}`,
+        nearmiss: `public class VendingItem {\n  private String name;\n  private int priceCents;\n  private int stock;\n  public boolean dispense(int paidCents) {\n    stock--;\n    return paidCents >= priceCents;\n  }\n}`,
+        whyMiss: "Missing constructor, missing restock method, and decrements stock even when the user didn't pay enough or stock was 0.",
+        rubric: [
+          "Declares public class VendingItem",
+          "All 3 fields private with right types",
+          "Constructor signature valid, no return type",
+          "Constructor assigns all 3 fields",
+          "dispense checks stock > 0",
+          "dispense checks paidCents >= priceCents",
+          "dispense decrements stock only on success and returns boolean",
+          "restock checks added > 0",
+          "restock adds to stock"
+        ]
+      },
+      {
+        num: "Q3",
+        type: "Data Analysis with ArrayList",
+        maxPts: 7,
+        prompt: `Write <code>public ArrayList&lt;String&gt; filterByPrefix(ArrayList&lt;String&gt; words, String prefix)</code> returning a <strong>new</strong> <code>ArrayList&lt;String&gt;</code> containing all words that start with <code>prefix</code> (do not modify <code>words</code>).`,
+        given: `public class WordFilter {\n  public ArrayList<String> filterByPrefix(ArrayList<String> words, String prefix)\n  { /* to be implemented */ }\n}`,
+        examples: [
+          ["[\"apple\", \"apricot\", \"banana\"], \"ap\"", "returns [\"apple\", \"apricot\"]"]
+        ],
+        canonical: `public ArrayList<String> filterByPrefix(ArrayList<String> words, String prefix) {\n  ArrayList<String> matches = new ArrayList<String>();\n  for (String w : words) {\n    if (w.indexOf(prefix) == 0) {\n      matches.add(w);\n    }\n  }\n  return matches;\n}`,
+        nearmiss: `public ArrayList<String> filterByPrefix(ArrayList<String> words, String prefix) {\n  for (int i = 0; i < words.size(); i++) {\n    if (words.get(i).substring(0, prefix.length()).equals(prefix)) {\n      // ok\n    } else { words.remove(i); }\n  }\n  return words;\n}`,
+        whyMiss: "Modifies the parameter list directly, risks StringIndexOutOfBoundsException if a word is shorter than prefix, and skips elements when removing forward.",
+        rubric: [
+          "Creates a new ArrayList<String>",
+          "Does not mutate parameter words",
+          "Traverses all elements in words",
+          "Checks prefix match safely (indexOf(prefix) == 0 or guarded substring)",
+          "Uses matches.add(w) correctly",
+          "Returns matches",
+          "Handles empty words list or short words without crashing"
+        ]
+      },
+      {
+        num: "Q4",
+        type: "2D Arrays",
+        maxPts: 7,
+        prompt: `Write <code>public int countBelowAverage(int[][] grid)</code> that calculates the average of all values in rectangular <code>grid</code> (using floating-point division) and returns how many elements are strictly less than that average.`,
+        given: `public class GridStats {\n  public int countBelowAverage(int[][] grid)\n  { /* to be implemented */ }\n}`,
+        examples: [
+          ["{{2, 4}, {6, 8}}", "avg = 5.0 -> returns 2 (2 and 4)"]
+        ],
+        canonical: `public int countBelowAverage(int[][] grid) {\n  int sum = 0;\n  int totalCells = grid.length * grid[0].length;\n  for (int[] row : grid) {\n    for (int val : row) {\n      sum += val;\n    }\n  }\n  double avg = (double) sum / totalCells;\n  int count = 0;\n  for (int[] row : grid) {\n    for (int val : row) {\n      if (val < avg) count++;\n    }\n  }\n  return count;\n}`,
+        nearmiss: `public int countBelowAverage(int[][] grid) {\n  int sum = 0;\n  for (int r = 0; r < grid.length; r++)\n    for (int c = 0; c < grid[0].length; c++)\n      sum += grid[r][c];\n  int avg = sum / grid.length;\n  int count = 0;\n  for (int[] row : grid) for (int v : row) if (v < avg) count++;\n  return count;\n}`,
+        whyMiss: "Divides by grid.length (number of rows) instead of total cells, and uses int avg (truncating decimal precision).",
+        rubric: [
+          "Sums all elements in grid correctly",
+          "Computes totalCells = grid.length * grid[0].length (or counts cells)",
+          "Uses double division for avg",
+          "Second traversal checks all elements in grid",
+          "Uses strictly less than (< avg)",
+          "Increments counter",
+          "Returns count"
+        ]
+      }
+    ]
+  }
+];
+
+// ============================================================================
+//  3. MODE 3 DATA: 8 FIND-THE-MISTAKE CHALLENGES
+// ============================================================================
+const MISTAKES = [
+  {
+    id: "m1",
+    title: "Trap 1: Off-by-One Loop Bound",
+    type: "Array Traversal",
+    prompt: "Sum all elements in int[] arr and return the total.",
+    code: `public int sumAll(int[] arr) {\n  int sum = 0;\n  for (int i = 0; i <= arr.length; i++) {\n    sum += arr[i];\n  }\n  return sum;\n}`,
+    options: [
+      { id: "a", text: "Loop condition i <= arr.length causes ArrayIndexOutOfBoundsException on the final iteration.", isMistake: true, why: "Valid indices are 0 to arr.length - 1, so the condition must be i < arr.length." },
+      { id: "b", text: "sum is never initialized before adding to it.", isMistake: false, why: "int sum = 0; properly initializes sum." },
+      { id: "c", text: "Should use arr.length() with parentheses.", isMistake: false, why: "Arrays use .length (no parentheses)." }
+    ],
+    corrected: `public int sumAll(int[] arr) {\n  int sum = 0;\n  for (int i = 0; i < arr.length; i++) {\n    sum += arr[i];\n  }\n  return sum;\n}`
+  },
+  {
+    id: "m2",
+    title: "Trap 2: ArrayList Removal Skipping",
+    type: "ArrayList",
+    prompt: "Remove every occurrence of 0 from ArrayList<Integer> nums.",
+    code: `public void removeZeros(ArrayList<Integer> nums) {\n  for (int i = 0; i < nums.size(); i++) {\n    if (nums.get(i) == 0) {\n      nums.remove(i);\n    }\n  }\n}`,
+    options: [
+      { id: "a", text: "Forward loop with nums.remove(i) and no i-- skips consecutive 0s when elements shift left.", isMistake: true, why: "After removing index i, the next element moves into index i and gets skipped by i++." },
+      { id: "b", text: "Should use nums.length instead of nums.size().", isMistake: false, why: "ArrayList uses .size()." },
+      { id: "c", text: "Must return a new ArrayList instead of void.", isMistake: false, why: "The prompt expects modifying nums in place." }
+    ],
+    corrected: `public void removeZeros(ArrayList<Integer> nums) {\n  for (int i = nums.size() - 1; i >= 0; i--) {\n    if (nums.get(i) == 0) {\n      nums.remove(i);\n    }\n  }\n}`
+  },
+  {
+    id: "m3",
+    title: "Trap 3: String Comparison with ==",
+    type: "Strings",
+    prompt: "Return true if target appears in String[] words.",
+    code: `public boolean contains(String[] words, String target) {\n  for (String w : words) {\n    if (w == target) {\n      return true;\n    }\n  }\n  return false;\n}`,
+    options: [
+      { id: "a", text: "Uses == instead of .equals() to compare String contents.", isMistake: true, why: "== compares object references, not characters. Use w.equals(target)." },
+      { id: "b", text: "Enhanced for loop cannot traverse String arrays.", isMistake: false, why: "Enhanced for loops work great for read-only traversal." },
+      { id: "c", text: "Missing return statement when target is not found.", isMistake: false, why: "return false; is present after the loop." }
+    ],
+    corrected: `public boolean contains(String[] words, String target) {\n  for (String w : words) {\n    if (w.equals(target)) {\n      return true;\n    }\n  }\n  return false;\n}`
+  },
+  {
+    id: "m4",
+    title: "Trap 4: 2D Array Dimension Mix-Up",
+    type: "2D Arrays",
+    prompt: "Count how many zeros exist in rectangular int[][] mat.",
+    code: `public int countZeros(int[][] mat) {\n  int count = 0;\n  for (int r = 0; r < mat[0].length; r++) {\n    for (int c = 0; c < mat.length; c++) {\n      if (mat[r][c] == 0) count++;\n    }\n  }\n  return count;\n}`,
+    options: [
+      { id: "a", text: "Swaps mat.length and mat[0].length in the loop bounds (crashes on non-square arrays).", isMistake: true, why: "Rows r must go up to mat.length; columns c must go up to mat[0].length." },
+      { id: "b", text: "Uses count++ instead of count += 1.", isMistake: false, why: "Both increment count identically." },
+      { id: "c", text: "Forgets to return count.", isMistake: false, why: "return count; is at the end." }
+    ],
+    corrected: `public int countZeros(int[][] mat) {\n  int count = 0;\n  for (int r = 0; r < mat.length; r++) {\n    for (int c = 0; c < mat[0].length; c++) {\n      if (mat[r][c] == 0) count++;\n    }\n  }\n  return count;\n}`
+  },
+  {
+    id: "m5",
+    title: "Trap 5: Missing Return on All Paths",
+    type: "Control Structures",
+    prompt: "Return the index of target in int[] nums, or -1 if not found.",
+    code: `public int find(int[] nums, int target) {\n  for (int i = 0; i < nums.length; i++) {\n    if (nums[i] == target) {\n      return i;\n    }\n  }\n}`,
+    options: [
+      { id: "a", text: "Fails to return -1 after the loop if target is not found (compile error / missing return path).", isMistake: true, why: "Every execution path in a non-void method must return a value." },
+      { id: "b", text: "Should return nums[i] instead of i.", isMistake: false, why: "The prompt asks for the index, which is i." }
+    ],
+    corrected: `public int find(int[] nums, int target) {\n  for (int i = 0; i < nums.length; i++) {\n    if (nums[i] == target) {\n      return i;\n    }\n  }\n  return -1;\n}`
+  },
+  {
+    id: "m6",
+    title: "Trap 6: substring() Upper-Bound Error",
+    type: "Strings",
+    prompt: "Count how many times \"ab\" appears inside String s.",
+    code: `public int countAB(String s) {\n  int count = 0;\n  for (int i = 0; i < s.length(); i++) {\n    if (s.substring(i, i + 2).equals(\"ab\")) {\n      count++;\n    }\n  }\n  return count;\n}`,
+    options: [
+      { id: "a", text: "Loop bound i < s.length() allows i + 2 to exceed s.length(), throwing StringIndexOutOfBoundsException.", isMistake: true, why: "Must stop at i < s.length() - 1 (or i <= s.length() - 2)." },
+      { id: "b", text: "substring(i, i + 2) extracts 3 characters instead of 2.", isMistake: false, why: "The end index is exclusive, so (i + 2) - i = 2 characters." }
+    ],
+    corrected: `public int countAB(String s) {\n  int count = 0;\n  for (int i = 0; i < s.length() - 1; i++) {\n    if (s.substring(i, i + 2).equals(\"ab\")) {\n      count++;\n    }\n  }\n  return count;\n}`
+  },
+  {
+    id: "m7",
+    title: "Trap 7: .length vs .length() vs .size()",
+    type: "Syntax",
+    prompt: "Return total characters across all Strings in ArrayList<String> list.",
+    code: `public int totalChars(ArrayList<String> list) {\n  int total = 0;\n  for (int i = 0; i < list.length; i++) {\n    total += list.get(i).size();\n  }\n  return total;\n}`,
+    options: [
+      { id: "a", text: "Uses list.length instead of list.size() on an ArrayList.", isMistake: true, why: "ArrayList uses .size(), not .length." },
+      { id: "b", text: "Uses .size() instead of .length() on a String.", isMistake: true, why: "String uses .length(), not .size()." },
+      { id: "c", text: "Uses list.get(i) incorrectly.", isMistake: false, why: "list.get(i) is the right way to access an ArrayList element." }
+    ],
+    corrected: `public int totalChars(ArrayList<String> list) {\n  int total = 0;\n  for (int i = 0; i < list.size(); i++) {\n    total += list.get(i).length();\n  }\n  return total;\n}`
+  },
+  {
+    id: "m8",
+    title: "Trap 8: Encapsulation Violation",
+    type: "Class Design",
+    prompt: "Write the fields and constructor for class Counter storing count (int).",
+    code: `public class Counter {\n  int count;\n  public void Counter(int start) {\n    count = start;\n  }\n}`,
+    options: [
+      { id: "a", text: "Instance variable count is missing the private access modifier.", isMistake: true, why: "AP CSA Class Design rubrics require private on all instance variables." },
+      { id: "b", text: "Constructor illegally specifies a return type (void).", isMistake: true, why: "Constructors must never have a return type—not even void." },
+      { id: "c", text: "Parameter start should be named count.", isMistake: false, why: "Different parameter names avoid shadowing cleanly." }
+    ],
+    corrected: `public class Counter {\n  private int count;\n  public Counter(int start) {\n    count = start;\n  }\n}`
+  }
+];
+
+// ============================================================================
+//  4. STATE & LOCALSTORAGE
+// ============================================================================
+const STORAGE_KEY = "apcsa_bluebook_studio_v1";
+let state = loadState();
+let view = "home"; // home | walkthroughs | wtView | mockList | mockExam | mockFeedback | mistakes | mistakeView
+let activeId = null;
+let activeQIdx = 0;
+let zoomLevel = 1;
+let untimed = false;
+let timerHidden = false;
+let remainingSec = 5400;
+let elapsedSec = 0;
+let timerInt = null;
+let mistakePicks = {};
+let mistakeChecked = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { wtDone: {}, mockDrafts: {}, mockResults: {}, mistakesDone: {} };
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function resetAll() {
+  showConfirm("Reset All Progress?", "This clears all saved drafts, self-grading scores, walkthrough views, and mistake challenges from this browser.", () => {
+    state = { wtDone: {}, mockDrafts: {}, mockResults: {}, mistakesDone: {} };
+    saveState();
+    go("home");
+  });
+}
+
+// ============================================================================
+//  5. HELPERS: SYNTAX HIGHLIGHT (DISPLAY ONLY), TIMER, ZOOM, MODALS
+// ============================================================================
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function hiJava(code) {
+  let s = esc(code);
+  const strs = [];
+  s = s.replace(/(&quot;|"[^"]*")/g, m => { strs.push(`<span class="tok-str">${m}</span>`); return `___S${strs.length-1}___`; });
+  s = s.replace(/(\/\*[\s\S]*?\*\/|\/\/.*)/g, '<span class="tok-cmt">$1</span>');
+  s = s.replace(/\b(public|private|class|for|if|else|return|new|void|int|double|boolean|true|false|null)\b/g, '<span class="tok-kw">$1</span>');
+  s = s.replace(/\b(String|ArrayList|Integer|Double|Math|Object|Task|DayReading)\b/g, '<span class="tok-type">$1</span>');
+  s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+  s = s.replace(/___S(\d+)___/g, (_, i) => strs[i]);
+  return s;
+}
+function javaCard(title, code) {
+  return `<div class="java-block"><div class="java-block-head"><span>${esc(title)}</span><span>Java</span></div><pre class="java-pre">${hiJava(code)}</pre></div>`;
+}
+
+function adjustZoom(delta) {
+  zoomLevel = Math.min(1.28, Math.max(0.84, +(zoomLevel + delta).toFixed(2)));
+  document.documentElement.style.setProperty("--zoom", zoomLevel);
+}
+
+function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+function fmtTime(sec) {
+  const s = Math.max(0, sec);
+  return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+}
+function startTimer(sec) {
+  stopTimer();
+  remainingSec = sec;
+  elapsedSec = 0;
+  timerInt = setInterval(() => {
+    elapsedSec++;
+    if (!untimed) {
+      remainingSec = Math.max(0, remainingSec - 1);
+      updateTimerUI();
+      if (remainingSec === 0) { stopTimer(); submitMock(true); }
+    }
+  }, 1000);
+}
+function updateTimerUI() {
+  const t = document.getElementById("timerReadout");
+  const b = document.getElementById("timerBox");
+  if (!t || !b) return;
+  if (untimed) { t.textContent = "Untimed"; b.classList.remove("low"); }
+  else if (timerHidden) { t.textContent = "••:••"; b.classList.remove("low"); }
+  else { t.textContent = fmtTime(remainingSec); b.classList.toggle("low", remainingSec <= 300); }
+}
+
+function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
+function showConfirm(title, body, onOk) {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card" style="max-width:480px">
+        <div class="modal-head"><h3>${esc(title)}</h3><button class="btn secondary sm" onclick="closeModal()">✕</button></div>
+        <p class="muted" style="margin:0 0 18px">${esc(body)}</p>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button class="btn secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn danger" id="okBtn">Confirm</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("okBtn").onclick = () => { closeModal(); onOk(); };
+}
+
+function openQuickRef() {
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>AP CSA Java Quick Reference</h3>
+          <button class="btn secondary sm" onclick="closeModal()">Close</button>
+        </div>
+        <div style="background:var(--accent-soft);border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:0.86rem;margin-bottom:14px">
+          <strong>Length Quick Check:</strong>
+          1D/2D Array: <code>arr.length</code> (no parens) &nbsp;|&nbsp;
+          String: <code>str.length()</code> &nbsp;|&nbsp;
+          ArrayList: <code>list.size()</code>
+        </div>
+        <table class="ex-table">
+          <tr><th style="width:28%">Class / Constant</th><th>Method / Description</th></tr>
+          <tr><td><strong>String</strong></td><td><code>int length()</code>, <code>String substring(int from, int to)</code>, <code>String substring(int from)</code>, <code>int indexOf(String str)</code>, <code>boolean equals(String other)</code>, <code>int compareTo(String other)</code></td></tr>
+          <tr><td><strong>Integer</strong></td><td><code>Integer.MIN_VALUE</code>, <code>Integer.MAX_VALUE</code>, <code>Integer(int value)</code>, <code>int intValue()</code></td></tr>
+          <tr><td><strong>Double</strong></td><td><code>Double(double value)</code>, <code>double doubleValue()</code></td></tr>
+          <tr><td><strong>Math</strong></td><td><code>int abs(int x)</code>, <code>double abs(double x)</code>, <code>double pow(double base, double exp)</code>, <code>double sqrt(double x)</code>, <code>double random()</code> (returns [0.0, 1.0))</td></tr>
+          <tr><td><strong>ArrayList&lt;E&gt;</strong></td><td><code>int size()</code>, <code>boolean add(E obj)</code>, <code>void add(int index, E obj)</code>, <code>E get(int index)</code>, <code>E set(int index, E obj)</code>, <code>E remove(int index)</code></td></tr>
+          <tr><td><strong>Object</strong></td><td><code>boolean equals(Object other)</code>, <code>String toString()</code></td></tr>
+        </table>
+      </div>
+    </div>`;
+}
+
+// Tab key inserts 4 spaces in the barebones Bluebook textarea
+function handleEditorKeydown(e) {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const ta = e.target;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    ta.value = ta.value.substring(0, start) + "    " + ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = start + 4;
+    saveDraft(ta.value);
+  }
+}
+function saveDraft(val) {
+  if (view !== "mockExam") return;
+  state.mockDrafts[activeId].answers[activeQIdx] = val;
+  saveState();
+}
+
+// ============================================================================
+//  6. ROUTING & RENDERING
+// ============================================================================
+function go(target, id) {
+  stopTimer();
+  view = target;
+  if (id !== undefined) activeId = id;
+  if (target === "wtView") {
+    state.wtDone[activeId] = true;
+    saveState();
+  }
+  if (target === "mistakeView") {
+    mistakePicks = {};
+    mistakeChecked = false;
+  }
+  render();
+}
+
+function startMock(id) {
+  activeId = id;
+  activeQIdx = 0;
+  const exam = MOCK_EXAMS.find(e => e.id === id);
+  if (!state.mockDrafts[id]) {
+    state.mockDrafts[id] = { answers: exam.questions.map(() => ""), flags: exam.questions.map(() => false) };
+    saveState();
+  }
+  timerHidden = false;
+  startTimer(90 * 60);
+  view = "mockExam";
+  render();
+}
+
+function render() {
+  const app = document.getElementById("app");
+  const footer = document.getElementById("examFooter");
+  const titleEl = document.getElementById("topbarTitle");
+  const modeEl = document.getElementById("topbarMode");
+  const centerEl = document.getElementById("topbarCenter");
+
+  app.className = "app-shell zoom-scope";
+  footer.classList.add("hidden");
+  centerEl.innerHTML = "";
+
+  if (view === "home") {
+    titleEl.textContent = "AP CSA FRQ Practice Studio";
+    modeEl.textContent = "Bluebook Sim";
+    renderHome(app);
+  } else if (view === "walkthroughs") {
+    titleEl.textContent = "Annotated Walkthroughs";
+    modeEl.textContent = "8 FRQ Problems";
+    renderWtList(app);
+  } else if (view === "wtView") {
+    const w = WALKTHROUGHS.find(x => x.id === activeId);
+    titleEl.textContent = w.title;
+    modeEl.textContent = w.qType;
+    app.className = "app-shell split-shell zoom-scope";
+    renderWtView(app, w);
+  } else if (view === "mockList") {
+    titleEl.textContent = "Mock Exam Mode";
+    modeEl.textContent = "2 Full Exams";
+    renderMockList(app);
+  } else if (view === "mockExam") {
+    const exam = MOCK_EXAMS.find(x => x.id === activeId);
+    titleEl.textContent = exam.title;
+    modeEl.textContent = `Q${activeQIdx + 1} of 4`;
+    centerEl.innerHTML = `
+      <div class="timer-box" id="timerBox">
+        <span id="timerReadout">${untimed ? 'Untimed' : fmtTime(remainingSec)}</span>
+        <button class="nav-btn sm" onclick="timerHidden=!timerHidden;updateTimerUI();">${timerHidden ? 'Show' : 'Hide'}</button>
+        <button class="nav-btn sm" onclick="untimed=!untimed;updateTimerUI();">${untimed ? 'Timed' : 'Untimed'}</button>
+      </div>`;
+    app.className = "app-shell split-shell zoom-scope";
+    footer.classList.remove("hidden");
+    renderMockExam(app, footer, exam);
+    updateTimerUI();
+  } else if (view === "mockFeedback") {
+    const exam = MOCK_EXAMS.find(x => x.id === activeId);
+    titleEl.textContent = exam.title + " — Feedback";
+    modeEl.textContent = "Self-Grading Rubric";
+    renderMockFeedback(app, exam);
+  } else if (view === "mistakes") {
+    titleEl.textContent = "Find the Mistake";
+    modeEl.textContent = "8 AP Reader Traps";
+    renderMistakeList(app);
+  } else if (view === "mistakeView") {
+    const m = MISTAKES.find(x => x.id === activeId);
+    titleEl.textContent = m.title;
+    modeEl.textContent = m.type;
+    renderMistakeView(app, m);
+  }
+}
+
+function renderHome(el) {
+  const wtCount = Object.keys(state.wtDone).length;
+  const mockCount = Object.keys(state.mockResults).length;
+  const misCount = Object.keys(state.mistakesDone).length;
+  el.innerHTML = `
+    <section class="hero">
+      <div>
+        <h1>AP CSA FRQ Practice Studio</h1>
+        <p>Practice the updated 4-question AP Computer Science A Free Response section in a distraction-free Bluebook simulator—complete with Java Quick Reference, barebones code editor, rubric self-grading, and AP Reader trap drills.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-chip"><div class="num">${wtCount}/8</div><div class="lbl">Walkthroughs</div></div>
+        <div class="stat-chip"><div class="num">${mockCount}/2</div><div class="lbl">Mock Exams</div></div>
+        <div class="stat-chip"><div class="num">${misCount}/8</div><div class="lbl">Mistakes</div></div>
+      </div>
+    </section>
+    <div class="hub-grid">
+      <div class="hub-card">
+        <span class="badge blue">Mode 1 · Guided</span>
+        <h2>Annotated Walkthroughs</h2>
+        <p>8 complete FRQs covering Q1 Methods/Strings, Q2 Class Design, Q3 ArrayList analysis & safe removal, and Q4 2D Arrays with collapsible callouts.</p>
+        <button class="btn" onclick="go('walkthroughs')">Explore 8 Walkthroughs</button>
+      </div>
+      <div class="hub-card">
+        <span class="badge green">Mode 2 · Exam Sim</span>
+        <h2>Full 4-Question Mock Exams</h2>
+        <p>Take Mock Exam A or B (90:00 timer or untimed) using a barebones monospace textarea with Tab indentation, zero autocomplete, and live self-grading rubrics.</p>
+        <button class="btn" onclick="go('mockList')">Launch Mock Exams</button>
+      </div>
+      <div class="hub-card">
+        <span class="badge amber">Mode 3 · Diagnostics</span>
+        <h2>Find the Mistake</h2>
+        <p>Spot real AP Reader deductions across 8 flawed Java FRQ solutions (off-by-one, ArrayList removal skipping, == vs .equals, 2D bounds, and more).</p>
+        <button class="btn" onclick="go('mistakes')">Start 8 Challenges</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:0.84rem;color:var(--text-muted)">
+      <span>Single-file HTML · Zero external dependencies · Auto-saved in localStorage · GitHub Pages ready.</span>
+      <button class="btn secondary sm" onclick="resetAll()">Reset Saved Progress</button>
+    </div>`;
+}
+
+function renderWtList(el) {
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>Annotated Walkthroughs (8 Updated-Format FRQs)</h2>
+      <button class="btn secondary sm" onclick="go('home')">Back</button>
+    </div>
+    <div class="cards-grid">
+      ${WALKTHROUGHS.map(w => `
+        <div class="item-card">
+          <div class="item-meta">
+            <span class="tag qtype">${esc(w.qType)}</span>
+            ${state.wtDone[w.id] ? '<span class="tag done">Viewed</span>' : ''}
+          </div>
+          <h3>${esc(w.title)}</h3>
+          <p>${esc(w.focus)}</p>
+          <button class="btn sm" onclick="go('wtView','${w.id}')">Open Walkthrough</button>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderWtView(el, w) {
+  el.innerHTML = `
+    <div class="split-layout">
+      <div class="pane-left">
+        <div class="q-meta">
+          <span class="q-num-badge">${esc(w.title)}</span>
+          <span class="tag qtype">${esc(w.qType)}</span>
+        </div>
+        <p style="white-space:pre-line">${w.prompt}</p>
+        ${javaCard("Given Class / Method Header", w.starter)}
+        <button class="btn secondary sm" onclick="go('walkthroughs')">← All Walkthroughs</button>
+      </div>
+      <div class="pane-right">
+        <details class="callout trap" open>
+          <summary>Spot the Trap</summary>
+          <div class="callout-body">${esc(w.trap)}</div>
+        </details>
+        <details class="callout" open>
+          <summary>Method Signature Check</summary>
+          <div class="callout-body">${esc(w.signature)}</div>
+        </details>
+        <details class="callout">
+          <summary>Line-by-Line Logic</summary>
+          <div class="callout-body"><ol style="margin:0;padding-left:18px">${w.logic.map(l => `<li>${esc(l)}</li>`).join("")}</ol></div>
+        </details>
+        <details class="callout credit">
+          <summary>Canonical Solution & Why It Earns Full Credit</summary>
+          <div class="callout-body">
+            ${javaCard("Full-Credit Java Solution", w.solution)}
+            <p style="margin:8px 0 0"><strong>Why It Earns Full Credit:</strong> ${esc(w.whyCredit)}</p>
+          </div>
+        </details>
+      </div>
+    </div>`;
+}
+
+function renderMockList(el) {
+  el.innerHTML = `
+    <div class="section-header">
+      <div>
+        <h2>Full 4-Question Mock Exams</h2>
+        <p class="muted" style="margin:4px 0 0;font-size:0.86rem">Standard time: 90:00 for Q1–Q4. Toggle Untimed Practice anytime.</p>
+      </div>
+      <label class="flag-label" style="background:var(--surface);padding:8px 12px;border:1px solid var(--border);border-radius:8px">
+        <input type="checkbox" ${untimed ? 'checked' : ''} onchange="untimed=this.checked;"> Untimed Practice
+      </label>
+    </div>
+    <div class="cards-grid">
+      ${MOCK_EXAMS.map(ex => {
+        const res = state.mockResults[ex.id];
+        const draft = state.mockDrafts[ex.id];
+        const ansCount = draft ? draft.answers.filter(a => a.trim()).length : 0;
+        return `
+          <div class="item-card">
+            <div class="item-meta">
+              <span class="tag qtype">4 FRQs · 90 min</span>
+              ${res ? `<span class="tag done">Self-Score: ${res.totalScore}/${res.totalMax}</span>` : (ansCount ? `<span class="tag warn">Draft: ${ansCount}/4</span>` : '')}
+            </div>
+            <h3>${esc(ex.title)}</h3>
+            <p>${esc(ex.subtitle)}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn sm" onclick="startMock('${ex.id}')">${res ? 'Retake Exam' : (ansCount ? 'Resume Exam' : 'Start Exam')}</button>
+              ${res ? `<button class="btn secondary sm" onclick="go('mockFeedback','${ex.id}')">View Feedback</button>` : ''}
+            </div>
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function renderMockExam(el, footer, exam) {
+  const q = exam.questions[activeQIdx];
+  const draft = state.mockDrafts[exam.id];
+  const exRows = q.examples.map(([inp, out]) => `<tr><td><code>${esc(inp)}</code></td><td>${esc(out)}</td></tr>`).join("");
+
+  el.innerHTML = `
+    <div class="split-layout">
+      <div class="pane-left">
+        <div class="q-meta">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="q-num-badge">${q.num}: ${esc(q.type)}</span>
+            <span class="tag">${q.maxPts} pts</span>
+          </div>
+          <label class="flag-label">
+            <input type="checkbox" ${draft.flags[activeQIdx] ? 'checked' : ''} onchange="state.mockDrafts['${exam.id}'].flags[${activeQIdx}]=this.checked;saveState();render();">
+            Mark for Review
+          </label>
+        </div>
+        <p style="white-space:pre-line">${q.prompt}</p>
+        ${javaCard("Given Code", q.given)}
+        <table class="ex-table"><tr><th>Example Call / Input</th><th>Expected Result</th></tr>${exRows}</table>
+      </div>
+      <div class="pane-right">
+        <div class="editor-bar">
+          <strong>Bluebook Java Editor (No Auto-Complete · Tab = 4 spaces)</strong>
+          <span>Auto-saved</span>
+        </div>
+        <textarea class="bluebook-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+          placeholder="// Write your Java code for ${q.num} here..."
+          onkeydown="handleEditorKeydown(event)"
+          oninput="saveDraft(this.value)">${esc(draft.answers[activeQIdx])}</textarea>
+      </div>
+    </div>`;
+
+  const navBtns = exam.questions.map((item, i) => {
+    const ans = (draft.answers[i] || "").trim().length > 0;
+    const fl = !!draft.flags[i];
+    return `<button class="nav-q-btn ${ans ? 'answered' : ''} ${fl ? 'flagged' : ''} ${i === activeQIdx ? 'current' : ''}"
+      onclick="activeQIdx=${i};render();">${item.num}${fl ? ' ★' : ''}</button>`;
+  }).join("");
+
+  footer.innerHTML = `
+    <div class="footer-group">${navBtns}</div>
+    <div class="footer-group">
+      <button class="btn secondary sm" ${activeQIdx === 0 ? 'disabled' : ''} onclick="activeQIdx--;render();">Previous</button>
+      ${activeQIdx < 3
+        ? `<button class="btn sm" onclick="activeQIdx++;render();">Next</button>`
+        : `<button class="btn success sm" onclick="submitMock(false)">Submit Mock Exam</button>`}
+    </div>`;
+}
+
+function submitMock(auto) {
+  const exec = () => {
+    stopTimer();
+    const exam = MOCK_EXAMS.find(e => e.id === activeId);
+    const draft = state.mockDrafts[activeId];
+    const checks = {};
+    let totalMax = 0;
+    exam.questions.forEach((q, qi) => {
+      totalMax += q.rubric.length;
+      q.rubric.forEach((_, ri) => checks[`${qi}_${ri}`] = false);
+    });
+    state.mockResults[activeId] = { answers: [...draft.answers], checks, totalScore: 0, totalMax, elapsed: elapsedSec };
+    saveState();
+    view = "mockFeedback";
+    render();
+  };
+  if (auto) exec();
+  else showConfirm("Submit Mock Exam?", "You will proceed to the self-grading rubric and solution comparison screen.", exec);
+}
+
+function toggleMockCheck(examId, key, checked) {
+  const res = state.mockResults[examId];
+  res.checks[key] = checked;
+  res.totalScore = Object.values(res.checks).filter(Boolean).length;
+  saveState();
+  const s = document.getElementById("mockScoreBig");
+  if (s) s.textContent = `${res.totalScore} / ${res.totalMax}`;
+}
+
+function renderMockFeedback(el, exam) {
+  const res = state.mockResults[exam.id];
+  const cards = exam.questions.map((q, qi) => `
+    <div class="feedback-card">
+      <div class="q-meta">
+        <span class="q-num-badge">${q.num}: ${esc(q.type)}</span>
+        <span class="tag">${q.rubric.length} Rubric Pts</span>
+      </div>
+      <div class="compare-box" style="margin-bottom:12px">
+        <h5>Your Submitted Code</h5>
+        <pre class="java-pre" style="background:#fff;color:#000;border:1px solid var(--border);border-radius:6px">${esc((res.answers[qi] || "").trim() || "// (No response entered)")}</pre>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-box model">
+          <h5>Canonical Full-Credit Solution</h5>
+          ${javaCard(q.num + " Solution", q.canonical)}
+        </div>
+        <div class="compare-box nearmiss">
+          <h5>Near-Miss / Common Mistake</h5>
+          ${javaCard(q.num + " Flawed", q.nearmiss)}
+          <p style="margin:6px 0 0;font-size:0.84rem"><strong>Why it loses points:</strong> ${esc(q.whyMiss)}</p>
+        </div>
+      </div>
+      <div class="rubric-box">
+        <strong style="font-size:0.8rem;color:var(--navy);text-transform:uppercase">AP Scoring Rubric Checklist (1 pt each)</strong>
+        ${q.rubric.map((r, ri) => {
+          const k = `${qi}_${ri}`;
+          return `<label class="rubric-item"><input type="checkbox" ${res.checks[k] ? 'checked' : ''} onchange="toggleMockCheck('${exam.id}','${k}',this.checked)"><span>${esc(r)}</span></label>`;
+        }).join("")}
+      </div>
+    </div>`).join("");
+
+  el.innerHTML = `
+    <div class="summary-banner">
+      <div>
+        <h2>${esc(exam.title)} — Feedback & Self-Grading</h2>
+        <p>Time elapsed: ${fmtTime(res.elapsed)} · Check every rubric row met by your code to calculate your total score.</p>
+      </div>
+      <div class="score-pill">
+        <div class="big" id="mockScoreBig">${res.totalScore} / ${res.totalMax}</div>
+        <div class="sub">Self-Assessed Score</div>
+      </div>
+    </div>
+    <div class="penalty-callout">
+      <div><strong>No-Penalty Minor Typos:</strong> Missing semicolons, minor spelling typo in a variable name, or trivial missing brace when intent is clear are generally <em>not</em> penalized on AP CSA FRQs.</div>
+      <div><strong>1-Point Penalties:</strong> Confusing <code>ArrayList</code> vs array syntax (<code>.length</code>/<code>.size()</code>), out-of-bounds access, wrong return type, or modifying parameters instead of returning a new value <em>do</em> cost points.</div>
+    </div>
+    ${cards}
+    <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" onclick="window.print()">Print / Save PDF</button>
+      <button class="btn secondary" onclick="go('mockList')">Back to Mock Exams</button>
+    </div>`;
+}
+
+function renderMistakeList(el) {
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>Find the Mistake (8 AP Reader Deduction Traps)</h2>
+      <button class="btn secondary sm" onclick="go('home')">Back</button>
+    </div>
+    <div class="cards-grid">
+      ${MISTAKES.map(m => `
+        <div class="item-card">
+          <div class="item-meta">
+            <span class="tag qtype">${esc(m.type)}</span>
+            ${state.mistakesDone[m.id] ? '<span class="tag done">Completed</span>' : ''}
+          </div>
+          <h3>${esc(m.title)}</h3>
+          <p>${esc(m.prompt)}</p>
+          <button class="btn sm" onclick="go('mistakeView','${m.id}')">${state.mistakesDone[m.id] ? 'Review' : 'Inspect Code'}</button>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderMistakeView(el, m) {
+  const opts = m.options.map(o => {
+    const picked = !!mistakePicks[o.id];
+    let cls = "";
+    let fb = "";
+    if (mistakeChecked) {
+      if (o.isMistake && picked) cls = "correct-pick";
+      else if (!o.isMistake && picked) cls = "wrong-pick";
+      else if (o.isMistake && !picked) cls = "missed-pick";
+      fb = `<div style="font-size:0.82rem;margin-top:4px;color:var(--text-muted)"><strong>${o.isMistake ? 'Actual Deduction:' : 'Not a Deduction:'}</strong> ${esc(o.why)}</div>`;
+    }
+    return `<label class="mistake-opt ${cls}">
+      <input type="checkbox" ${picked ? 'checked' : ''} ${mistakeChecked ? 'disabled' : ''} onchange="mistakePicks['${o.id}']=this.checked;">
+      <div><div style="font-weight:600;font-size:0.9rem">${esc(o.text)}</div>${fb}</div>
+    </label>`;
+  }).join("");
+
+  el.innerHTML = `
+    <div class="feedback-card" style="max-width:960px;margin:0 auto">
+      <div class="q-meta">
+        <span class="q-num-badge">${esc(m.title)}</span>
+        <span class="tag qtype">${esc(m.type)}</span>
+      </div>
+      <p style="font-weight:600;margin:0 0 10px">${esc(m.prompt)}</p>
+      ${javaCard("Flawed Student FRQ Solution", m.code)}
+      <p style="font-size:0.9rem;font-weight:600;margin:14px 0 10px">Select ALL AP Reader deductions that apply:</p>
+      ${opts}
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        ${!mistakeChecked
+          ? `<button class="btn" onclick="checkMistake('${m.id}')">Check My Selections</button>`
+          : `<button class="btn secondary" onclick="go('mistakeView','${m.id}')">Try Again</button>`}
+        <button class="btn secondary" onclick="go('mistakes')">Back to All Traps</button>
+      </div>
+      ${mistakeChecked ? `<div class="compare-box model" style="margin-top:16px"><h5>Corrected Full-Credit Solution</h5>${javaCard("Fixed Java Code", m.corrected)}</div>` : ''}
+    </div>`;
+}
+
+function checkMistake(id) {
+  mistakeChecked = true;
+  state.mistakesDone[id] = true;
+  saveState();
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
